@@ -1,0 +1,79 @@
+{
+  "id": "fullstack-team-demo",
+  "name": "全栈团队流水线 (demo)",
+  "maxVisitsPerNode": 4,
+  "maxTotalSteps": 30,
+  "nodes": [
+    {
+      "id": "planner",
+      "type": "agent",
+      "label": "规划师 (Astra)",
+      "adapter": "mock",
+      "start": true,
+      "promptTemplate": "你是架构规划师。把用户需求拆解为前端、后端、文案三部分任务，输出结构化计划。\n\n需求：{{input}}",
+      "config": {
+        "delayMs": 1800,
+        "response": "【开发计划】\n1. 前端：单页应用，含任务列表与详情面板\n2. 后端：REST API + SQLite 持久化\n3. 文案：落地页标语、功能介绍、 onboarding 引导\n\n[[trigger:planned]]"
+      },
+      "position": { "x": 60, "y": 190 }
+    },
+    {
+      "id": "frontend",
+      "type": "agent",
+      "label": "前端 (Opus)",
+      "adapter": "mock",
+      "promptTemplate": "你是前端专家。根据计划实现前端部分。\n\n计划：{{nodes.planner.output}}\n\n需求：{{input}}",
+      "config": {
+        "delayMs": 2600,
+        "response": "【前端交付】React SPA：TaskList/TaskDetail 组件，虚拟滚动，键盘快捷键。接口约定 GET/POST /api/tasks。"
+      },
+      "position": { "x": 460, "y": 40 }
+    },
+    {
+      "id": "backend",
+      "type": "agent",
+      "label": "后端苦力 (DeepSeek)",
+      "adapter": "mock",
+      "promptTemplate": "你是后端工程师。根据计划实现后端 API。\n\n计划：{{nodes.planner.output}}\n\n需求：{{input}}",
+      "config": {
+        "delayMs": 3000,
+        "response": "【后端交付】Express + SQLite：GET/POST/DELETE /api/tasks，含输入校验与迁移脚本。契约同前端约定。"
+      },
+      "position": { "x": 460, "y": 200 }
+    },
+    {
+      "id": "copywriter",
+      "type": "agent",
+      "label": "文案 (Gemini)",
+      "adapter": "mock",
+      "promptTemplate": "你是产品文案。根据计划撰写落地页文案。\n\n计划：{{nodes.planner.output}}\n\n需求：{{input}}",
+      "config": {
+        "delayMs": 2000,
+        "response": "【文案交付】标语：「让琐碎自动消失」。三段功能介绍 + 新手引导 5 步。"
+      },
+      "position": { "x": 460, "y": 360 }
+    },
+    {
+      "id": "integrator",
+      "type": "agent",
+      "label": "集成验收 (join)",
+      "adapter": "mock",
+      "join": "all",
+      "promptTemplate": "你是集成工程师。三个并行交付都已到位，检查契约一致性并输出集成报告。\n\n前端：{{nodes.frontend.output}}\n\n后端：{{nodes.backend.output}}\n\n文案：{{nodes.copywriter.output}}",
+      "config": {
+        "delayMs": 2000,
+        "response": "【集成报告】前后端 API 契约一致（/api/tasks），文案已嵌入落地页。端到端冒烟通过，可发布。\n\n[[trigger:shipped]]"
+      },
+      "position": { "x": 850, "y": 190 }
+    }
+  ],
+  "edges": [
+    { "id": "e-p-f", "source": "planner", "target": "frontend", "on": "trigger:planned", "label": "派活" },
+    { "id": "e-p-b", "source": "planner", "target": "backend", "on": "trigger:planned", "label": "派活" },
+    { "id": "e-p-c", "source": "planner", "target": "copywriter", "on": "trigger:planned", "label": "派活" },
+    { "id": "e-f-i", "source": "frontend", "target": "integrator", "on": "complete" },
+    { "id": "e-b-i", "source": "integrator", "target": "backend", "on": "fail", "label": "验收失败返工" },
+    { "id": "e-b-i2", "source": "backend", "target": "integrator", "on": "complete" },
+    { "id": "e-c-i", "source": "copywriter", "target": "integrator", "on": "complete" }
+  ]
+}

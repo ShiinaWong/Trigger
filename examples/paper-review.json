@@ -1,0 +1,130 @@
+{
+  "id": "paper-review-demo",
+  "name": "论文双审循环 (demo)",
+  "maxVisitsPerNode": 5,
+  "maxTotalSteps": 40,
+  "nodes": [
+    {
+      "id": "writer",
+      "type": "agent",
+      "label": "作者 A (写论文)",
+      "adapter": "mock",
+      "start": true,
+      "promptTemplate": "你是一名论文作者。根据目标撰写论文摘要章节。\n\n目标：{{input}}\n\n审稿汇总意见：{{nodes.merger.output}}\n\n要求：如果收到了审稿意见，必须逐条修改后重新提交全文。",
+      "config": {
+        "delayMs": 1500,
+        "sequence": [
+          "论文 v1：本文提出一种基于触发器的多智能体协作框架。实验证明该方法完全解决了幻觉问题，准确率达到 99.9%。",
+          "论文 v2：本文提出一种基于触发器的多智能体协作框架。在 3 个公开数据集上的初步实验表明，该方法在受控条件下可将幻觉率降低约 40%（补充了实验设置与基线对比）。",
+          "论文 v3：本文提出一种基于触发器的多智能体协作框架。在 3 个公开数据集上的实验表明，该方法在受控条件下可将幻觉率降低约 40%。已补充局限性讨论、统计显著性检验与相关工作引用。"
+        ]
+      },
+      "position": { "x": 60, "y": 190 }
+    },
+    {
+      "id": "reviewerA",
+      "type": "agent",
+      "label": "审稿人 B (严苛派·厂商甲)",
+      "adapter": "mock",
+      "promptTemplate": "你是严苛的审稿人（模拟厂商甲的模型）。审阅以下论文，指出夸大表述、缺失实验、逻辑漏洞。给出结论：通过 或 打回。\n\n论文：\n{{nodes.writer.output}}",
+      "config": {
+        "delayMs": 2000,
+        "sequence": [
+          "审稿意见（B）：1) “完全解决幻觉问题”是夸大表述，无任何实验支撑；2) 99.9% 准确率缺少数据集与基线说明；3) 缺少局限性讨论。结论：打回。",
+          "审稿意见（B）：夸大表述已修正，实验设置基本完整。结论：通过。",
+          "审稿意见（B）：维持通过。"
+        ]
+      },
+      "position": { "x": 450, "y": 60 }
+    },
+    {
+      "id": "reviewerB",
+      "type": "agent",
+      "label": "审稿人 C (方法论·厂商乙)",
+      "adapter": "mock",
+      "promptTemplate": "你是侧重方法论的审稿人（模拟厂商乙的模型）。审阅以下论文的实验设计、统计显著性、引用充分性。给出结论：通过 或 打回。\n\n论文：\n{{nodes.writer.output}}",
+      "config": {
+        "delayMs": 2400,
+        "sequence": [
+          "审稿意见（C）：实验设计缺失——没有对照组、没有数据集描述、没有可复现性说明；相关工作引用为零。结论：打回。",
+          "审稿意见（C）：实验设计已补充，但仍缺统计显著性检验与局限性讨论。结论：打回。",
+          "审稿意见（C）：实验设计完整，含显著性检验与局限性讨论，引用充分。结论：通过。"
+        ]
+      },
+      "position": { "x": 450, "y": 320 }
+    },
+    {
+      "id": "merger",
+      "type": "agent",
+      "label": "汇总编辑 D (裁决)",
+      "adapter": "mock",
+      "join": "all",
+      "promptTemplate": "你是汇总编辑。两位独立审稿人的意见都已到齐，做出裁决：任何一人打回则整体打回重修，两人都通过则放行发表。\n\n审稿人 B：{{nodes.reviewerA.output}}\n\n审稿人 C：{{nodes.reviewerB.output}}\n\n当前稿件：{{nodes.writer.output}}",
+      "config": {
+        "delayMs": 1500,
+        "sequence": [
+          "【第 1 轮裁决】B：打回 / C：打回。综合：存在夸大表述且实验设计缺失，退回作者重修。\n\n[[trigger:needs-revision]]",
+          "【第 2 轮裁决】B：通过 / C：打回。综合：仍未满足方法论要求（缺显著性检验），退回作者重修。\n\n[[trigger:needs-revision]]",
+          "【第 3 轮裁决】B：通过 / C：通过。综合：两位独立审稿人一致通过，质量达标，准予发表。\n\n[[trigger:published]]"
+        ]
+      },
+      "position": { "x": 840, "y": 190 }
+    },
+    {
+      "id": "formatter",
+      "type": "agent",
+      "label": "排版归档 E",
+      "adapter": "mock",
+      "promptTemplate": "论文已被接受发表。将终稿与审稿历程归档排版。\n\n终稿：{{nodes.writer.output}}\n\n裁决记录：{{nodes.merger.output}}",
+      "config": {
+        "delayMs": 1200,
+        "response": "【归档完成】终稿已排版。质量历程：v1 夸大表述被拒 → v2 补实验仍缺显著性 → v3 双审一致通过。跨厂商双审共拦截 5 处实质性缺陷。"
+      },
+      "position": { "x": 1180, "y": 190 }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e-w-ra",
+      "source": "writer",
+      "target": "reviewerA",
+      "on": "complete",
+      "label": "送审"
+    },
+    {
+      "id": "e-w-rb",
+      "source": "writer",
+      "target": "reviewerB",
+      "on": "complete",
+      "label": "送审 (并行)"
+    },
+    {
+      "id": "e-ra-m",
+      "source": "reviewerA",
+      "target": "merger",
+      "on": "complete",
+      "label": "意见汇总"
+    },
+    {
+      "id": "e-rb-m",
+      "source": "reviewerB",
+      "target": "merger",
+      "on": "complete",
+      "label": "意见汇总"
+    },
+    {
+      "id": "e-m-w",
+      "source": "merger",
+      "target": "writer",
+      "on": "trigger:needs-revision",
+      "label": "打回重修 (循环)"
+    },
+    {
+      "id": "e-m-f",
+      "source": "merger",
+      "target": "formatter",
+      "on": "trigger:published",
+      "label": "通过 → 归档"
+    }
+  ]
+}

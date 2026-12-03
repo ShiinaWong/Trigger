@@ -1,0 +1,289 @@
+
+/* spawn config row: thought level + speed side by side */
+.spawn-config-row { display: flex; gap: 10px; }
+.spawn-config-cell { flex: 1; display: flex; flex-direction: column; }
+.apikey-row { display: flex; gap: 8px; margin: 8px 0; }
+.apikey-row .spawn-input { flex: 1; font-size: 11px; }
+.apikey-row button { white-space: nowrap; }
+
+/* right-click context menu — glass prism style */
+.ctx-menu {
+  position: fixed; z-index: 999; min-width: 148px; padding: 5px;
+  background: rgba(18, 18, 24, 0.92); backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.09); border-radius: 10px;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  display: flex; flex-direction: column; gap: 1px;
+  animation: ctxPop 0.14s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+@keyframes ctxPop { from { opacity: 0; transform: scale(0.92) translateY(-4px); } }
+.ctx-menu button {
+  display: flex; justify-content: space-between; align-items: center; gap: 18px;
+  padding: 7px 11px; border: none; border-radius: 6px; background: transparent;
+  color: #d5d8e0; font-size: 12.5px; cursor: pointer; text-align: left;
+}
+.ctx-menu button:hover { background: rgba(255, 255, 255, 0.08); }
+.ctx-key { font-size: 10px; color: #6b7080; font-family: monospace; }
+.ctx-menu .ctx-danger { color: #ff8a8a; }
+.ctx-menu .ctx-danger:hover { background: rgba(255, 80, 80, 0.14); }
+
+/* right-drag marquee selection box */
+.marquee-rect {
+  position: fixed; z-index: 998; pointer-events: none;
+  border: 1px solid rgba(148, 163, 255, 0.7);
+  background: rgba(120, 140, 255, 0.08);
+  border-radius: 2px;
+}
+
+/* ============================================================
+   NEO-CHINESE INK-TECH 新中式水墨机能风 — final override layer
+   paper-white canvas × jade machinery × vermilion seal
+   prism motion language preserved: springy cubic-overshoot
+   ============================================================ */
+:root {
+  --paper: #F8FAF9;
+  --card: #FFFFFF;
+  --sub: #EDF1F0;
+  --ink: #14181A;
+  --ink-body: #4A5459;
+  --ink-aux: #8E9AA0;
+  --hairline: #D5DDD9;
+  --jade: #0E9F76;
+  --jade-deep: #076850;
+  --acid: #D8E82E;
+  --indigo: #1677B3;
+  --seal: #B81D1A;
+  --ease-ink: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+body, .app {
+  background: var(--paper) !important;
+  color: var(--ink-body) !important;
+  color-scheme: light;
+}
+
+/* engineering micro-coordinates in the corners of the world */
+.mono, .event-ts, .ctx-key, .vendor-count, .install-chip {
+  font-family: 'JetBrains Mono', 'Fira Code', monospace !important;
+  font-size: 10px !important;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* ---------- toolbar ---------- */
+.toolbar {
+  background: rgba(255, 255, 255, 0.88) !important;
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--hairline) !important;
+  box-shadow: none !important;
+}
+.toolbar .logo, .sessions-title, .inspector h3, .modal h2 {
+  font-family: 'Noto Serif SC', 'Source Han Serif SC', serif !important;
+  letter-spacing: 0.08em;
+  color: var(--ink) !important;
+  font-weight: 700;
+  background: none !important;
+  -webkit-text-fill-color: var(--ink) !important;
+}
+.toolbar button, .modal-actions button, .primary {
+  border-radius: 2px !important;
+  border: 1px solid var(--hairline) !important;
+  background: var(--card) !important;
+  color: var(--ink-body) !important;
+  box-shadow: none !important;
+  transition: all 0.22s var(--ease-ink) !important;
+}
+.toolbar button:hover, .modal-actions button:hover {
+  border-color: var(--jade) !important;
+  color: var(--jade-deep) !important;
+  transform: none !important;
+}
+.toolbar button.primary, .modal-actions button.primary, button.primary {
+  background: var(--jade) !important;
+  border-color: var(--jade) !important;
+  color: #fff !important;
+  clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%);
+}
+.toolbar button.primary:hover, .modal-actions button.primary:hover, button.primary:hover {
+  background: var(--jade-deep) !important;
+}
+button.danger, .ctx-menu .ctx-danger { color: var(--seal) !important; }
+
+/* ---------- sidebar ---------- */
+.sessions-sidebar {
+  background: var(--card) !important;
+  border-right: 1px solid var(--hairline) !important;
+  box-shadow: none !important;
+}
+.sessions-sidebar::after {
+  content: '触';
+  position: absolute;
+  bottom: 46px; right: 12px;
+  width: 26px; height: 26px;
+  background: var(--seal);
+  color: #fff;
+  font-family: 'Noto Serif SC', serif;
+  font-size: 15px; font-weight: 700;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 2px;
+  opacity: 0.92;
+  pointer-events: none;
+}
+.vendor-header {
+  color: var(--ink) !important;
+  border-bottom: 1px solid var(--hairline) !important;
+}
+.vendor-caret { color: var(--ink-aux) !important; }
+.vendor-count {
+  background: var(--sub) !important;
+  color: var(--ink-aux) !important;
+  border: 1px solid var(--hairline) !important;
+}
+.session-card {
+  background: var(--card) !important;
+  border: 1px solid var(--hairline) !important;
+  border-radius: 2px !important;
+  box-shadow: none !important;
+  position: relative;
+  transition: all 0.22s var(--ease-ink) !important;
+}
+.session-card::before {
+  content: '';
+  position: absolute; left: 0; top: 0; bottom: 0;
+  width: 3px; background: var(--acid);
+  transform: scaleY(0);
+  transition: transform 0.22s var(--ease-ink);
+}
+.session-card:hover {
+  border-color: var(--jade) !important;
+  transform: translateX(2px) !important;
+  box-shadow: none !important;
+}
+.session-card:hover::before { transform: scaleY(1); }
+.session-name { color: var(--ink) !important; }
+.session-meta { color: var(--ink-aux) !important; }
+.sessions-footnote, .session-empty { color: var(--ink-aux) !important; }
+
+/* ---------- canvas + nodes ---------- */
+.canvas, .react-flow {
+  background: var(--paper) !important;
+}
+.react-flow__node .agent-node, .agent-node, .react-flow__node > div {
+  border-radius: 2px !important;
+}
+.react-flow__node > div {
+  background: var(--card) !important;
+  border: 1px solid var(--hairline) !important;
+  box-shadow: none !important;
+  color: var(--ink-body) !important;
+  backdrop-filter: none !important;
+}
+.react-flow__node.selected > div {
+  border-color: var(--jade) !important;
+  box-shadow: 0 0 0 1px var(--jade), 4px 4px 0 rgba(14, 159, 118, 0.08) !important;
+}
+.agent-node-label, .agent-node-header { color: var(--ink) !important; }
+.agent-node-meta, .agent-node-status { color: var(--ink-aux) !important; }
+.react-flow__handle {
+  background: var(--card) !important;
+  border: 1.5px solid var(--jade) !important;
+  border-radius: 1px !important;
+}
+.react-flow__controls button {
+  background: var(--card) !important;
+  border-bottom: 1px solid var(--hairline) !important;
+  color: var(--ink-body) !important;
+  fill: var(--ink-body) !important;
+  border-radius: 0 !important;
+}
+.react-flow__minimap {
+  border: 1px solid var(--hairline) !important;
+  border-radius: 2px !important;
+  background: var(--card) !important;
+}
+
+/* marquee — jade hairline + acid tint: the box must be SEEN */
+.marquee-rect {
+  border: 1px solid var(--jade) !important;
+  background: rgba(216, 232, 46, 0.10) !important;
+  box-shadow: inset 0 0 0 1px rgba(14, 159, 118, 0.18);
+  border-radius: 0 !important;
+}
+
+/* ---------- inspector + side panels ---------- */
+.side, .inspector {
+  background: var(--card) !important;
+  border-left: 1px solid var(--hairline) !important;
+  color: var(--ink-body) !important;
+}
+.inspector label { color: var(--ink-body) !important; }
+.inspector input, .inspector textarea, .inspector select,
+.spawn-input, .spawn-prompt, .input-bar input, .graph-name input, select {
+  background: var(--paper) !important;
+  border: 1px solid var(--hairline) !important;
+  border-radius: 2px !important;
+  color: var(--ink) !important;
+  box-shadow: none !important;
+  transition: border-color 0.2s var(--ease-ink) !important;
+}
+.inspector input:focus, .inspector textarea:focus, .inspector select:focus,
+.spawn-input:focus, .spawn-prompt:focus, select:focus {
+  border-color: var(--jade) !important;
+  outline: none !important;
+}
+.run-output pre {
+  background: var(--sub) !important;
+  color: var(--ink-body) !important;
+  border: 1px solid var(--hairline) !important;
+  border-radius: 2px !important;
+}
+.warn, .spawn-warn {
+  background: rgba(216, 232, 46, 0.14) !important;
+  border: 1px solid rgba(184, 160, 46, 0.35) !important;
+  border-radius: 2px !important;
+  color: #6b6416 !important;
+}
+.error { color: var(--seal) !important; }
+
+/* ---------- modal ---------- */
+.modal-backdrop { background: rgba(20, 24, 26, 0.28) !important; backdrop-filter: blur(3px) !important; }
+.modal {
+  background: var(--card) !important;
+  border: 1px solid var(--hairline) !important;
+  border-radius: 2px !important;
+  box-shadow: 8px 8px 0 rgba(20, 24, 26, 0.06) !important;
+  clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px));
+  color: var(--ink-body) !important;
+}
+.modal-intro, .spawn-label, .kick-hint, .hint { color: var(--ink-aux) !important; }
+.spawn-vendor-chip {
+  border: 1px solid var(--hairline) !important;
+  border-radius: 2px !important;
+  background: var(--card) !important;
+  color: var(--ink-body) !important;
+}
+.spawn-vendor-chip.active {
+  border-color: var(--jade) !important;
+  background: rgba(14, 159, 118, 0.07) !important;
+  color: var(--jade-deep) !important;
+}
+.install-chip.ok { color: var(--jade) !important; }
+
+/* ---------- context menu: white porcelain ---------- */
+.ctx-menu {
+  background: var(--card) !important;
+  border: 1px solid var(--hairline) !important;
+  border-radius: 2px !important;
+  box-shadow: 6px 6px 0 rgba(20, 24, 26, 0.07) !important;
+  backdrop-filter: none !important;
+}
+
+.ctx-menu button { color: var(--ink-body) !important; border-radius: 1px !important; }
+.ctx-menu button:hover { background: var(--sub) !important; border-left: 3px solid var(--acid); padding-left: 8px; }
+
+/* event log */
+.event-log { background: var(--sub) !important; border-top: 1px solid var(--hairline) !important; }
+.event-msg { color: var(--ink-body) !important; }
+
+/* scrollbars */
+::-webkit-scrollbar-thumb { background: var(--hairline) !important; }
+::-webkit-scrollbar-thumb:hover { background: var(--ink-aux) !important; }

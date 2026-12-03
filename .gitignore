@@ -1,0 +1,9 @@
+node_modules/
+dist/
+server/bundle/
+web/dist/
+*.log
+pack-log*.txt
+nul
+.DS_Store
+server/data/

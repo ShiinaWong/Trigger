@@ -1,0 +1,58 @@
+/* ===== HUD RESTRUCTURE — fullscreen canvas + floating islands ===== */
+html body .app { display: block !important; }
+html body .app main, html body .app .main { display: block !important; height: 100vh !important; }
+html body .canvas { position: fixed !important; inset: 0 !important; width: 100vw !important; height: 100vh !important; background: #F7F9F8 !important; z-index: 0; }
+html body .react-flow { background: transparent !important; }
+html body .canvas::before { content:''; position:absolute; inset:0; pointer-events:none; z-index:0; background-image: radial-gradient(#D4DDD9 1px, transparent 1px), linear-gradient(rgba(20,24,26,0.04) 1px, transparent 1px), linear-gradient(90deg, rgba(20,24,26,0.04) 1px, transparent 1px); background-size: 24px 24px, 120px 120px, 120px 120px; }
+html body .canvas::after { content:''; position:absolute; right:0; bottom:0; width:420px; height:300px; pointer-events:none; z-index:0; opacity:0.5; background: radial-gradient(ellipse 300px 130px at 80% 90%, rgba(20,24,26,0.05), transparent 70%), radial-gradient(ellipse 200px 80px at 60% 75%, rgba(14,159,118,0.05), transparent 70%); }
+html body header.toolbar, html body .sessions-sidebar, html body .side, html body .input-bar {
+  position: fixed !important; z-index: 20;
+  background: rgba(255,255,255,0.86) !important;
+  backdrop-filter: blur(12px) !important;
+  border: 1px solid #D5DDD9 !important;
+  border-radius: 2px !important;
+  box-shadow: 0 4px 16px rgba(20,24,26,0.04) !important;
+}
+html body header.toolbar::before, html body .sessions-sidebar::before, html body .side::before { content:''; position:absolute; top:-1px; left:-1px; width:6px; height:6px; border-top:1px solid #14181A; border-left:1px solid #14181A; pointer-events:none; }
+html body header.toolbar::after, html body .side::after { content:''; position:absolute; bottom:-1px; right:-1px; width:6px; height:6px; border-bottom:1px solid #14181A; border-right:1px solid #14181A; pointer-events:none; }
+html body header.toolbar { top: 12px !important; left: 12px !important; right: 12px !important; height: 46px; display: flex !important; align-items: center !important; padding: 0 12px !important; gap: 8px !important; }
+html body .logo { position: relative; padding-right: 30px !important; font-size: 16px !important; }
+html body .logo::after { content:'触'; position:absolute; right:0; top:50%; transform:translateY(-50%); width:20px; height:20px; background:#B81D1A; color:#fff !important; -webkit-text-fill-color:#fff !important; font-size:11px; display:flex; align-items:center; justify-content:center; border-radius:1px; font-family:'Noto Serif SC',serif; }
+html body .graph-name input { background: transparent !important; border: none !important; border-bottom: 1px solid transparent !important; border-radius: 0 !important; color: #14181A !important; font-family: 'Noto Serif SC', serif !important; padding: 2px 0 !important; }
+html body .graph-name input:hover, html body .graph-name input:focus { border-bottom: 1px solid #0E9F76 !important; outline: none !important; }
+html body .toolbar select { appearance: none !important; -webkit-appearance: none !important; border: none !important; color: #4A5459 !important; font-size: 12px !important; cursor: pointer; padding: 4px 14px 4px 6px !important; background: transparent linear-gradient(45deg, transparent 50%, #8E9AA0 50%) right 9px center/4px 4px no-repeat !important; }
+html body .toolbar button { background: transparent !important; border: none !important; color: #4A5459 !important; font-size: 12.5px !important; padding: 6px 10px !important; }
+html body .toolbar button:hover { color: #076850 !important; background: #EDF4F1 !important; }
+html body .toolbar button.primary, html body button.primary, html body .modal-actions button.primary { background: #0E9F76 !important; color: #fff !important; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%) !important; border: none !important; padding: 7px 16px !important; }
+html body .toolbar button.primary:hover, html body button.primary:hover { background: #076850 !important; box-shadow: inset 3px 0 0 #D8E82E !important; }
+html body .input-bar { top: 70px !important; left: 50% !important; transform: translateX(-50%) !important; width: min(640px, 60vw) !important; height: 40px !important; display: flex !important; align-items: center !important; padding: 0 14px !important; gap: 10px !important; right: auto !important; bottom: auto !important; }
+html body .input-bar label { font-family: 'JetBrains Mono', monospace !important; font-size: 10px !important; letter-spacing: 0.08em; color: #8E9AA0 !important; text-transform: uppercase; white-space: nowrap; }
+html body .input-bar input { flex: 1; background: transparent !important; border: none !important; color: #14181A !important; font-size: 13px !important; height: 100%; }
+html body .input-bar input:focus { outline: none !important; }
+html body .sessions-sidebar { top: 70px !important; left: 12px !important; bottom: 12px !important; width: 264px !important; display: flex !important; flex-direction: column !important; }
+html body .vendor-sessions::-webkit-scrollbar, html body .side::-webkit-scrollbar { width: 4px !important; }
+html body .vendor-sessions::-webkit-scrollbar-thumb, html body .side::-webkit-scrollbar-thumb { background: rgba(20,24,26,0.18) !important; border-radius: 2px; }
+html body .sessions-title { padding: 12px 14px 8px !important; font-size: 13px !important; }
+html body .vendor-header { font-family: 'JetBrains Mono', monospace !important; font-size: 10px !important; letter-spacing: 0.1em; text-transform: uppercase; padding: 8px 14px 4px !important; border-bottom: none !important; color: #8E9AA0 !important; }
+html body .vendor-count { font-size: 9px !important; padding: 0 5px !important; border-radius: 1px !important; }
+html body .vendor-sessions { overflow-y: auto; min-height: 0; }
+html body .session-card { border: none !important; border-bottom: 1px solid #EDF1F0 !important; border-radius: 0 !important; padding: 8px 10px !important; background: transparent !important; }
+html body .session-card::before { content: none !important; }
+html body .session-card:hover { background: #EDF4F1 !important; box-shadow: inset 2px 0 0 #0E9F76 !important; transform: none !important; }
+html body .session-name { font-size: 12.5px !important; line-height: 1.35 !important; }
+html body .session-meta { font-size: 10px !important; }
+html body .sessions-footnote { padding: 8px 14px !important; font-size: 10.5px !important; }
+html body .vendor-icon { display: none !important; }
+html body .vendor-caret { font-size: 9px !important; }
+html body .side { top: 70px !important; right: 12px !important; bottom: 12px !important; width: 318px !important; overflow-y: auto !important; }
+html body code { background: #EBF3F0 !important; color: #076850 !important; border: 1px solid #C6DCD4 !important; border-radius: 2px !important; font-family: 'JetBrains Mono', monospace !important; font-size: 0.92em !important; padding: 0 4px !important; }
+html body .empty-guide { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 10; pointer-events: none; opacity: 0.55; }
+html body .eg-step { font-family: 'Noto Serif SC', serif; font-size: 15px; color: #4A5459; padding: 10px 0; letter-spacing: 0.03em; }
+html body .eg-no { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: #0E9F76; margin-right: 12px; letter-spacing: 0.1em; }
+html body .react-flow__controls { position: fixed !important; left: 290px !important; bottom: 12px !important; background: rgba(255,255,255,0.86) !important; backdrop-filter: blur(12px); border: 1px solid #D5DDD9 !important; box-shadow: 0 4px 16px rgba(20,24,26,0.04) !important; border-radius: 2px !important; overflow: hidden; }
+html body .react-flow__controls button { background: transparent !important; border: none !important; border-bottom: 1px solid #EDF1F0 !important; fill: #14181A !important; color: #14181A !important; width: 24px !important; height: 24px !important; }
+html body .react-flow__controls button:hover { background: #EDF4F1 !important; }
+html body .react-flow__minimap { position: fixed !important; right: 12px !important; bottom: 12px !important; background: rgba(255,255,255,0.86) !important; backdrop-filter: blur(12px); border: 1px solid #D5DDD9 !important; border-radius: 2px !important; box-shadow: 0 4px 16px rgba(20,24,26,0.04) !important; }
+html body .react-flow__minimap-node { fill: #0E9F76 !important; }
+html body .react-flow__minimap-mask { fill: rgba(213,221,217,0.5) !important; }
+html body .event-log { position: fixed !important; bottom: 12px !important; left: 50% !important; transform: translateX(-50%); width: min(560px, 50vw); max-height: 160px; z-index: 19; background: rgba(255,255,255,0.86) !important; backdrop-filter: blur(12px); border: 1px solid #D5DDD9 !important; border-radius: 2px !important; box-shadow: 0 4px 16px rgba(20,24,26,0.04) !important; overflow-y: auto; }
