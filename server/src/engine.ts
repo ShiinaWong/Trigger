@@ -406,17 +406,29 @@ export class FlowEngine extends EventEmitter {
     // 启动传输模式（relayAtStart）：开始节点的活通常已经在会话里干完了，
     // 用户点运行要的是把既有产出传给下游，不是让 agent 重新做一遍。
     // 把任务正文替换为传输指令——agent 只做一次廉价的整理转发回合。
-    const relayAtStart = Boolean((node.config as Record<string, unknown> | undefined)?.relayAtStart)
+    // 一次性提示词（oneShotPrompt）：用户的手工修补通道——本轮注入附加指令，
+    // 用完即焚（config-patch 事件清回画布）。有它时直抓模式自动升级为传输：
+    // 修补需要 agent 智能，verbatim 抓取做不到。
+    const cfgObj = (node.config ?? {}) as Record<string, unknown>;
+    const oneShot = typeof cfgObj.oneShotPrompt === 'string' && cfgObj.oneShotPrompt.trim() ? cfgObj.oneShotPrompt.trim() : '';
+    const relayAtStart = (Boolean(cfgObj.relayAtStart) || Boolean(cfgObj.grabAtStart && oneShot))
       && node.start === true && visit === 1 && !upstreamBlock;
-    const relayInstruction = [
-      '',
-      '',
-      '【传输模式——不要执行新任务】你在本会话之前的回合里已经完成了这项工作。不要重新执行、不要调用工具干新活。直接把已完成的关键产出/结论整理成完整回复输出（这是下游节点的唯一输入，写全，别省略），然后按下方要求输出触发标记。',
-    ].join('\n');
+    const baseCuration = '你在本会话之前的回合里已经完成了这项工作。不要重新执行、不要调用工具干新活。直接把已完成的关键产出/结论整理成完整回复输出（这是下游节点的唯一输入，写全，别省略）';
+    const curation = oneShot
+      ? `${baseCuration}。另外用户有一则一次性修补指令，优先照办：「${oneShot}」——若它要求改动内容，用工具改完再整理输出`
+      : baseCuration;
+    const relayInstruction = ['', '', `【传输模式——不要执行新任务】${curation}，然后按下方要求输出触发标记。`].join('\n');
     const relayBlock = relayAtStart ? relayInstruction : '';
+    const oneShotBlock = !relayAtStart && oneShot
+      ? `\n\n【本轮一次性附加指令——最高优先级】${oneShot}`
+      : '';
+    if (oneShot) {
+      this.inbox.emit('node-config-patch', { nodeId: node.id, patch: { oneShotPrompt: null } });
+      this.log(state, 'node-start', node.id, undefined, `「${node.label}」消费一次性提示词（已自动清除）：${oneShot.slice(0, 60)}`);
+    }
     const fullPrompt = relayAtStart
       ? preamble + relayBlock
-      : preamble + bodyPrompt + upstreamBlock;
+      : preamble + bodyPrompt + upstreamBlock + oneShotBlock;
 
     const adapter = (adapters as Record<string, (typeof adapters)[keyof typeof adapters]>)[node.adapter as AdapterKind] as (typeof adapters)[keyof typeof adapters] | undefined;
     let output = '';
@@ -463,7 +475,7 @@ export class FlowEngine extends EventEmitter {
       // 直抓模式（grabAtStart）：连整理回合的 token 都不花——面板直接读
       // 会话转录里上一轮的真实产出当本节点输出，agent 完全不被惊动。
       // 触发标记自然解析（上一轮输出里带什么就路由什么）。
-      const grabbing = Boolean(bc.grabAtStart) && node.start === true && visit === 1
+      const grabbing = Boolean(bc.grabAtStart) && !oneShot && node.start === true && visit === 1
         && binding.vendor === 'antigravity' && typeof binding.sessionId === 'string' && binding.sessionId;
       const grabbed = grabbing ? readAgyLatestOutput(binding.sessionId as string) : '';
       if (replaying) {

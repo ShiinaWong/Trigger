@@ -299,6 +299,15 @@ export function NodeInspector(props: {
               <option value="replay">复读上轮输出 — 零 token，原样重放（含触发标记）</option>
             </select>
           </label>
+          <label>
+            一次性提示词（下次执行注入后自动清除）
+            <textarea
+              rows={2}
+              value={String(cfg.oneShotPrompt ?? '')}
+              onChange={(e) => setCfg({ oneShotPrompt: e.target.value || undefined })}
+              placeholder="修修补补专用——例：整理时把 QA 数据也带上。有它时直抓自动升级为传输"
+            />
+          </label>
           {node.start ? (
             <label>
               启动时

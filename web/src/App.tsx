@@ -180,6 +180,16 @@ function Panel() {
           return latest.startedAt >= prev.startedAt ? latest : prev;
         });
       }
+      if (msg.type === 'node-config-patch') {
+        const ev = msg as unknown as { nodeId: string; patch: Record<string, unknown> };
+        const d = nodeDetails.current.get(ev.nodeId);
+        if (d) {
+          nodeDetails.current.set(ev.nodeId, { ...d, config: { ...d.config, ...ev.patch } });
+          const c = latestCanvas.current;
+          void saveGraph(rfToGraph(c.graph, c.rfNodes, c.rfEdges, nodeDetails.current)).catch(() => undefined);
+        }
+        return;
+      }
       if (msg.type === 'inbox-session-reassigned') {
         // self-heal respawned a phantom session — rebind the node so future
         // runs (and autosave) carry the living session id

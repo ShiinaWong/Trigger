@@ -31,6 +31,22 @@ export function saveGraph(graph: Graph): void {
   writeFileSync(graphsFile, JSON.stringify(graphs, null, 2), 'utf8');
 }
 
+export function updateNodeConfigInGraphs(nodeId: string, patch: Record<string, unknown>): void {
+  const graphs = loadGraphs();
+  let dirty = false;
+  for (const g of graphs) {
+    for (const n of g.nodes) {
+      if (n.id === nodeId) {
+        n.config = { ...(n.config ?? {}), ...patch };
+        dirty = true;
+      }
+    }
+  }
+  if (dirty) {
+    for (const g of graphs) saveGraph(g);
+  }
+}
+
 export function updateNodeSessionInGraphs(nodeId: string, sessionId: string): void {
   const graphs = loadGraphs();
   let dirty = false;

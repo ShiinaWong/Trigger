@@ -19,7 +19,7 @@ import { join, dirname } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { fileURLToPath } from 'node:url';
 import { FlowEngine, adapters } from './engine.js';
-import { loadGraphs, saveGraph, deleteGraph, updateNodeSessionInGraphs, getOutputRecords } from './store.js';
+import { loadGraphs, saveGraph, deleteGraph, updateNodeSessionInGraphs, updateNodeConfigInGraphs, getOutputRecords } from './store.js';
 import { scanSessions, readSession, type SessionSummary } from './sessionReader.js';
 import { mountMcp } from './mcpServer.js';
 import { installFor, installAll, installStatus, ensureStableRuntime } from './installer.js';
@@ -69,6 +69,11 @@ engine.inbox.on('task-enqueued', (ev) => broadcast({ type: 'inbox-task', nodeId:
 engine.inbox.on('session-reassigned', (ev: { nodeId: string; sessionId: string }) => {
   updateNodeSessionInGraphs(ev.nodeId, ev.sessionId);
   broadcast({ type: 'inbox-session-reassigned', ...ev });
+});
+
+engine.inbox.on('node-config-patch', (ev: { nodeId: string; patch: Record<string, unknown> }) => {
+  updateNodeConfigInGraphs(ev.nodeId, ev.patch);
+  broadcast({ type: 'node-config-patch', ...ev });
 });
 
 wss.on('connection', (ws) => {
