@@ -527,3 +527,11 @@ session/close 报 `Cannot disconnect while the agent is working`。释放必须�
 - **大坑**：ELECTRON_RUN_AS_NODE=1 污染shell会让 Trigger.exe 表现为裸node静默退出——启动前必须 unset（今晨"面板起不来"全部是它）
 - 实测：新建会话首回合即完整执行，输出含暗号回传+trigger标记+桌面可见脑目录。实测会话 c969483c
 - 待办：循环多回合实测（续接send-message路）、桌面可见性肉眼确认、projectId/workspace语义、e2e-verify.mjs antigravity组、release语义（无锁无需动作已确认？）
+
+### 0.2.1 补丁（2026-12-04）
+- 模型强度矩阵实证：gemini-4三族 low/medium/high(/xhigh) + claude-5-5 low/medium/high/max 全部可用（200实测）
+- engine→driver 模型参数断线已修；**语义限制**：model只在创建会话时生效——agentapi send-message无model参数，
+  绑定会话改模型无效（IDE里能改但控制面没暴露）
+- 工作区路由：antigravity的工作区=project（~/.gemini/config/projects/*.json的projectResources.resources[].folderUri，
+  file:///c%3A/... url编码需decode）；节点cwd匹配项目路径→new-conversation带projectId→会话落进对应项目
+- /api/spawn/workspaces?vendor=antigravity 采收项目folderUris（此前错误回退到devin适配器）

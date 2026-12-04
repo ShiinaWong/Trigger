@@ -5,10 +5,37 @@
 // the brain transcript using the swarm board's own heuristic: the run has
 // stopped when the file's last step is a planner reply with no tool calls
 // after it (type=PLANNER_RESPONSE, status=DONE).
-import { existsSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { homedir } from 'node:os';
 import { agyNewConversation, agySendMessage, readRendezvous } from './antigravityBridge.js';
+
+// projects are antigravity's workspace unit — ~/.gemini/config/projects/<id>.json
+// carries folderUri (file:///c%3A/... url-encoded). a node's cwd only takes
+// effect when it matches a registered project's folder.
+function projectIdForWorkdir(workdir: string | undefined): string | undefined {
+  if (!workdir) return undefined;
+  try {
+    const dir = join(homedir(), '.gemini', 'config', 'projects');
+    const norm = (s: string) => s.replace(/\//g, '/').replace(/^([a-z]):/i, (m) => m.toLowerCase()).replace(/\/+$/, '');
+    const want = norm(workdir);
+    for (const f of readdirSync(dir)) {
+      if (!f.endsWith('.json')) continue;
+      try {
+        const pj = JSON.parse(readFileSync(join(dir, f), 'utf8')) as {
+          id?: string;
+          projectResources?: { resources?: { folderUri?: string }[] };
+        };
+        for (const r of pj.projectResources?.resources ?? []) {
+          if (!r.folderUri) continue;
+          const decoded = decodeURIComponent(r.folderUri.replace(/^file:\/\//, ''));
+          if (norm(decoded) === want) return pj.id;
+        }
+      } catch { /* corrupt project file — skip */ }
+    }
+  } catch { /* no projects dir — fine */ }
+  return undefined;
+}
 
 function transcriptPath(conversationId: string): string {
   return join(homedir(), '.gemini', 'antigravity', 'brain', conversationId, '.system_generated', 'logs', 'transcript.jsonl');
@@ -51,6 +78,7 @@ export async function driveAntigravityTurn(opts: {
   sessionId?: string;
   prompt: string;
   model?: string;
+  workdir?: string;
   onTail?: (tail: string) => void;
   shouldAbort?: () => boolean;
   timeoutMs?: number;
@@ -65,7 +93,7 @@ export async function driveAntigravityTurn(opts: {
     if (sid) {
       await agySendMessage(sid, opts.prompt);
     } else {
-      const created = (await agyNewConversation(opts.prompt, { model: opts.model })) as {
+      const created = (await agyNewConversation(opts.prompt, { model: opts.model, projectId: projectIdForWorkdir(opts.workdir) })) as {
         response?: { newConversation?: { conversationId?: string } };
       };
       sid = created?.response?.newConversation?.conversationId ?? '';

@@ -1,4 +1,4 @@
-import { appendFileSync as _crashLog, mkdirSync as _mkd } from 'node:fs';
+import { appendFileSync as _crashLog, mkdirSync as _mkd, readdirSync } from 'node:fs';
 import { join as _j } from 'node:path';
 import { homedir as _h, homedir } from 'node:os';
 const _logFile = _j(_h(), 'AppData/Roaming/trigger/server-crash.log');
@@ -372,6 +372,29 @@ app.get('/api/antigravity/credentials', (_req, res) => {
 
 app.get('/api/spawn/workspaces', async (req, res) => {
   const vendor = String(req.query.vendor ?? 'devin') as Vendor;
+  // antigravity workspaces are projects, not session cwds — harvest folderUris
+  if (vendor === 'antigravity') {
+    try {
+      const pdir = join(homedir(), '.gemini', 'config', 'projects');
+      const out: string[] = [];
+      for (const f of readdirSync(pdir)) {
+        if (!f.endsWith('.json')) continue;
+        try {
+          const pj = JSON.parse(readFileSync(join(pdir, f), 'utf8')) as { projectResources?: { resources?: { folderUri?: string }[] } };
+          for (const r of pj.projectResources?.resources ?? []) {
+            if (!r.folderUri) continue;
+            const decoded = decodeURIComponent(r.folderUri.replace(/^file:\/\//, ''));
+            if (!out.includes(decoded)) out.push(decoded);
+          }
+        } catch { /* skip */ }
+      }
+      res.json({ workspaces: out.slice(0, 30), default: out[0] });
+      return;
+    } catch {
+      res.json({ workspaces: [], default: undefined });
+      return;
+    }
+  }
   const adapter = vendor === 'codex' ? codexVendor : vendor === 'dsh' ? dshVendor : devinVendor;
   const dirs: string[] = [];
   const seen = new Set<string>();

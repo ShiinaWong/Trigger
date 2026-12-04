@@ -1027,6 +1027,8 @@ ${footer2}`, effort);
               let sid = typeof binding.sessionId === 'string' ? binding.sessionId : '';
               const r = await driveAntigravityTurn({
                 sessionId: sid || undefined,
+                model: typeof (node.config as Record<string, unknown>).model === 'string' ? (node.config as Record<string, unknown>).model as string : undefined,
+                workdir: effectiveWorkdir,
                 prompt: `${fullPrompt}${String.fromCharCode(10)}${String.fromCharCode(10)}${footer4}`,
                 onTail: (tail) => {
                   nr.tail = tail.slice(-1500);

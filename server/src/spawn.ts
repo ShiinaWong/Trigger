@@ -97,7 +97,14 @@ const MODEL_PRESETS: Partial<Record<Vendor, string[]>> = {
   devin: [], // populated live from `devin models` when authenticated
   codex: ['deepseek-flash', 'deepseek-chat', 'deepseek-reasoner'],
   dsh: ['deepseek-flash', 'deepseek-chat', 'deepseek-reasoner'],
-  antigravity: ['gemini-4-hydrogen-medium', 'gemini-4-neon-medium', 'gemini-4-carbon-medium', 'claude-opus-5-5-medium', 'claude-sonnet-5-5-medium', 'flash_lite'],
+  antigravity: [
+    'gemini-4-hydrogen-medium', 'gemini-4-hydrogen-high', 'gemini-4-hydrogen-low',
+    'gemini-4-neon-medium', 'gemini-4-neon-high', 'gemini-4-neon-low', 'gemini-4-neon-xhigh',
+    'gemini-4-carbon-medium', 'gemini-4-carbon-high', 'gemini-4-carbon-low',
+    'claude-opus-5-5-medium', 'claude-opus-5-5-high', 'claude-opus-5-5-low', 'claude-opus-5-5-max',
+    'claude-sonnet-5-5-medium', 'claude-sonnet-5-5-high', 'claude-sonnet-5-5-low',
+    'flash_lite',
+  ],
 };
 
 function logDir(): string {
