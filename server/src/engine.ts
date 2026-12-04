@@ -445,7 +445,7 @@ export class FlowEngine extends EventEmitter {
         } else {
           // mcp / clipboard tier: enqueue the task and wait for the agent's
           // trigger_done (or manual completion from the panel)
-          const timeoutMs = typeof binding.timeoutMs === 'number' ? binding.timeoutMs : 30 * 60 * 1000;
+          const timeoutMs = typeof binding.timeoutMs === 'number' ? binding.timeoutMs : binding.vendor === 'antigravity' ? 2 * 60 * 60 * 1000 : 30 * 60 * 1000;
           this.log(state, 'node-start', node.id, undefined, `「${node.label}」任务已投递到会话收件箱，等待 agent 执行（tier=${binding.tier}）`);
           this.emitUpdate(state);
           // ACTIVE PUSH — for Devin sessions, ACP injects per-session MCP headers
@@ -1029,6 +1029,7 @@ ${footer2}`, effort);
                 sessionId: sid || undefined,
                 model: typeof (node.config as Record<string, unknown>).model === 'string' ? (node.config as Record<string, unknown>).model as string : undefined,
                 workdir: effectiveWorkdir,
+                timeoutMs,
                 prompt: `${fullPrompt}${String.fromCharCode(10)}${String.fromCharCode(10)}${footer4}`,
                 onTail: (tail) => {
                   nr.tail = tail.slice(-1500);

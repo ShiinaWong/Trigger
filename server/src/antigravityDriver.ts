@@ -86,7 +86,7 @@ export async function driveAntigravityTurn(opts: {
   if (!readRendezvous()) {
     return { ok: false, text: '', error: 'antigravity bridge 不在线——请确认 antigravity 已启动且 trigger-bridge 插件存活' };
   }
-  const timeoutMs = opts.timeoutMs ?? 10 * 60 * 1000;
+  const timeoutMs = opts.timeoutMs ?? 2 * 60 * 60 * 1000;
 
   let sid = opts.sessionId ?? '';
   try {
@@ -145,5 +145,5 @@ export async function driveAntigravityTurn(opts: {
       stablePolls = 0;
     }
   }
-  return { ok: false, text: lastText, sessionId: sid, error: '回合超时（10分钟未完成）' };
+  return { ok: false, text: lastText, sessionId: sid, error: `回合超时（${Math.round(timeoutMs / 60000)}分钟未完成）——注意：agent 并未被终止，仍在 antigravity 里继续跑，只是面板不再等待` };
 }

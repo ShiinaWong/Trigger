@@ -1,0 +1,199 @@
+1
+00:00:02,500 --> 00:00:03,917
+Every one of them is brilliant.
+
+2
+00:00:05,500 --> 00:00:07,750
+But they're islands.
+
+3
+00:00:08,000 --> 00:00:11,917
+Want devin to review what codex wrote?
+
+4
+00:00:08,500 --> 00:00:10,417
+Copy. Paste.
+
+5
+00:00:12,000 --> 00:00:15,917
+Want two agents to critique each other until they converge?
+
+6
+00:00:15,500 --> 00:00:16,000
+× N
+
+7
+00:00:16,000 --> 00:00:19,917
+Three tracks in parallel, merged at the end?
+
+8
+00:00:18,000 --> 00:00:19,917
+× N²
+
+9
+00:00:20,100 --> 00:00:21,500
+And you're the one tracking who's waiting on whom.
+
+10
+00:00:22,333 --> 00:00:25,917
+Most orchestration frameworks orchestrate API calls.
+
+11
+00:00:23,333 --> 00:00:25,917
+One-shot · stateless · disposable
+
+12
+00:00:26,333 --> 00:00:29,917
+But the sessions you've raised by hand—
+
+13
+00:00:28,333 --> 00:00:29,917
+context, memory, workspace state—they never touch them.
+
+14
+00:00:30,167 --> 00:00:31,500
+Trigger takes another road:
+
+15
+00:00:36,000 --> 00:00:39,500
+Chain your agents' real sessions into a pipeline.
+
+16
+00:00:38,000 --> 00:00:39,583
+devin · codex · DeepSeek · antigravity — they don't even know they're being orchestrated.
+
+17
+00:00:40,333 --> 00:00:42,583
+No desktop app is magic.
+
+18
+00:00:42,667 --> 00:00:46,083
+Behind each one is a control-plane protocol.
+
+19
+00:00:46,167 --> 00:00:48,000
+I reverse-engineered three protocols.
+
+20
+00:00:47,000 --> 00:00:48,000
+And the fourth? Right through the front door.
+
+21
+00:00:52,167 --> 00:00:53,917
+It speaks the same language as the desktop apps.
+
+22
+00:00:55,000 --> 00:00:57,917
+Drag your own sessions onto the canvas and orchestrate them.
+
+23
+00:00:56,333 --> 00:00:57,917
+Context and memory, fully inherited.
+
+24
+00:00:58,333 --> 00:01:01,917
+One session. Two windows.
+
+25
+00:01:00,500 --> 00:01:01,917
+Sessions Trigger creates show up in the desktop app a second later.
+
+26
+00:01:02,000 --> 00:01:03,500
+Not screen-scraping / not a clipboard hack / not a parallel-universe copy
+
+27
+00:01:03,500 --> 00:01:04,000
+Borrow → orchestrate → return
+
+28
+00:01:04,333 --> 00:01:07,917
+Let agents tear into each other—
+
+29
+00:01:09,000 --> 00:01:13,917
+B and C review in parallel → D waits for both, then rules → back to rewrite if needed
+
+30
+00:01:09,000 --> 00:01:13,000
+Round one. Two. Three.
+
+31
+00:01:17,167 --> 00:01:18,917
+Nodes inside a loop are taught this word automatically.
+
+32
+00:01:19,333 --> 00:01:21,917
+No stop condition to write.
+
+33
+00:01:20,500 --> 00:01:21,917
+When there's nothing left to improve, they break out themselves.
+
+34
+00:01:23,000 --> 00:01:25,917
+Four vendors. One graph.
+
+35
+00:01:26,333 --> 00:01:29,917
+Every node is a real session.
+
+36
+00:01:28,000 --> 00:01:29,917
+Antigravity splits the work; watch devin build components while codex polishes the copy.
+
+37
+00:01:31,667 --> 00:01:33,917
+Each thinks it's working alone.
+
+38
+00:01:34,333 --> 00:01:37,917
+Research → review → output, round after round.
+
+39
+00:01:38,000 --> 00:01:39,917
+I suggest the flow stop here; no further review needed.
+
+40
+00:01:40,167 --> 00:01:41,917
+Round six. It stopped on its own.
+
+41
+00:01:41,000 --> 00:01:41,917
+Semantic convergence—not a hard iteration cap.
+
+42
+00:01:42,000 --> 00:01:42,967
+The devil's in the details.
+
+43
+00:01:43,000 --> 00:01:43,967
+Right-click an edge to delete.
+
+44
+00:01:44,000 --> 00:01:44,967
+Warm loops: one connection reused.
+
+45
+00:01:45,000 --> 00:01:45,967
+Reasoning streams live into the node.
+
+46
+00:01:46,000 --> 00:01:46,967
+Writer lock: fail fast, say why.
+
+47
+00:01:47,000 --> 00:01:47,967
+Unattended: approvals auto-answered.
+
+48
+00:01:48,000 --> 00:01:48,967
+Per-node reasoning effort.
+
+49
+00:01:50,000 --> 00:01:53,917
+01 Download · 02 Install a CLI or Antigravity · 03 Drag, connect, run
+
+50
+00:01:58,333 --> 00:01:59,833
+Drop a star—call it a wedding gift for the agents.

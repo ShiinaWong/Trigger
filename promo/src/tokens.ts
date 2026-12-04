@@ -4,10 +4,17 @@ export const C = {
   mist: '#F3EEE4', ivory: '#FAF7F1', card: '#FCF9F3', parchment: '#EAE3D5', inset: '#F5F0E6',
   ink: '#1C1917', stone: '#575049', ash: '#8F867C',
   maple: '#C45C1C', amber: '#E08E2C', celadon: '#5E8B74', ochre: '#B88635',
+  trust: '#5E8B74',
   hairline: 'rgba(34,29,24,0.11)', hairlineStrong: 'rgba(28,25,23,0.16)', nodeLine: 'rgba(28,25,23,0.14)',
   night: '#0E0C0B', nightPanel: 'rgba(28,25,23,0.72)', nightLine: 'rgba(250,247,241,0.08)',
   nightText: '#FAF7F1', nightDim: '#8F867C', scribble: 'rgba(250,247,241,0.12)',
-  vendor: { devin: '#7EA892', codex: '#CFC6B8', dsh: '#8193A6' } as Record<string, string>,
+  vendor: {
+    devin: '#7EA892',
+    codex: '#CFC6B8',
+    dsh: '#8193A6',
+    antigravity: '#9A85A4',
+    trigger: '#E08E2C',
+  } as Record<string, string>,
   status: { idle: '#D8CFC0', queued: '#B88635', running: '#E08E2C', done: '#5E8B74', failed: '#C45C1C' } as Record<string, string>,
 };
 

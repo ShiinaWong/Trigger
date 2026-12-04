@@ -1,15 +1,23 @@
 import React from 'react';
 import { useCurrentFrame, useVideoConfig } from 'remotion';
-import { C, FONT } from '../tokens';
+import { FONT } from '../tokens';
 import { SECTIONS } from '../timeline';
 
 const mono: React.CSSProperties = { fontFamily: FONT.mono, fontSize: 12, letterSpacing: '0.14em' };
 
-export const Hud: React.FC<{ dark?: boolean; opacity?: number }> = ({ dark = false, opacity = 0.4 }) => {
+function mixRgb(a: [number, number, number], b: [number, number, number], t: number): string {
+  const c = Math.max(0, Math.min(1, t));
+  const r = Math.round(a[0] + (b[0] - a[0]) * c);
+  const g = Math.round(a[1] + (b[1] - a[1]) * c);
+  const bl = Math.round(a[2] + (b[2] - a[2]) * c);
+  return `rgb(${r},${g},${bl})`;
+}
+
+// lightMix: 0 = 暗场象牙字 (#FAF7F1), 1 = 亮场墨色字 (#1C1917)
+export const Hud: React.FC<{ lightMix?: number; opacity?: number }> = ({ lightMix = 1, opacity = 0.4 }) => {
   const f = useCurrentFrame();
   const { fps } = useVideoConfig();
-  const color = dark ? C.nightText : C.ink;
-  // 全局帧：Sequence 内 useCurrentFrame 是局部帧，这里近似用局部帧即可（预览版够用）
+  const color = mixRgb([250, 247, 241], [28, 25, 23], lightMix);
   const sec = f / fps;
   const mm = String(Math.floor(sec / 60)).padStart(2, '0');
   const ss = (sec % 60).toFixed(2).padStart(5, '0');

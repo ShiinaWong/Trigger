@@ -1,7 +1,7 @@
 import React from 'react';
-import { Composition, Sequence, continueRender, delayRender, useCurrentFrame, interpolate } from 'remotion';
+import { Audio, Composition, Sequence, Still, continueRender, delayRender, interpolate, staticFile, useCurrentFrame } from 'remotion';
 import { ensureFonts } from './fonts';
-import { FPS, SECTIONS, TOTAL } from './timeline';
+import { FPS, SECTIONS, TOTAL, VERTICAL_TOTAL } from './timeline';
 import { Grain } from './components/Grain';
 import { Hud } from './components/Hud';
 import { S0 } from './scenes/S0';
@@ -15,26 +15,36 @@ import { S7 } from './scenes/S7';
 import { S8 } from './scenes/S8';
 import { S9 } from './scenes/S9';
 import { S10 } from './scenes/S10';
+import { VPromo } from './scenes/VPromo';
+import { Cover } from './scenes/Cover';
+
+export type PromoProps = {
+  audioFile?: string; // 可选：如 'mix.wav'（置于 public/ 下）
+};
 
 const useFonts = () => {
   const [h] = React.useState(() => delayRender('fonts'));
-  React.useEffect(() => { ensureFonts().then(() => continueRender(h)); }, []);
+  React.useEffect(() => { ensureFonts().then(() => continueRender(h)); }, [h]);
 };
 
 const HudLayer: React.FC = () => {
   const f = useCurrentFrame();
-  const dark = f < 1990;
-  // S8 静音段 HUD 压到 15%
-  const dim = interpolate(f, [5880, 5900, 6120, 6180], [1, 0.35, 0.35, 1], {
+  // S3 墨晕揭幕期间（f1930..1995）HUD 颜色随画布平滑从象牙过渡到墨色
+  const lightMix = interpolate(f, [1930, 1995], [0, 1], {
     extrapolateLeft: 'clamp', extrapolateRight: 'clamp',
   });
-  return <Hud dark={dark} opacity={0.4 * dim} />;
+  // S8 静音段 HUD 淡到 15%（0.4 * 0.375 = 0.15）
+  const dim = interpolate(f, [5880, 5900, 6120, 6180], [1, 0.375, 0.375, 1], {
+    extrapolateLeft: 'clamp', extrapolateRight: 'clamp',
+  });
+  return <Hud lightMix={lightMix} opacity={0.4 * dim} />;
 };
 
-const Promo: React.FC = () => {
+const Promo: React.FC<PromoProps> = ({ audioFile }) => {
   useFonts();
   return (
     <div style={{ position: 'absolute', inset: 0, background: '#000', fontFamily: '"Noto Sans SC", sans-serif' }}>
+      {audioFile ? <Audio src={staticFile(audioFile)} /> : null}
       <Sequence from={SECTIONS.S0.from} durationInFrames={SECTIONS.S0.bars * 120}><S0 /></Sequence>
       <Sequence from={SECTIONS.S1.from} durationInFrames={SECTIONS.S1.bars * 120}><S1 /></Sequence>
       <Sequence from={SECTIONS.S2.from} durationInFrames={SECTIONS.S2.bars * 120}><S2 /></Sequence>
@@ -52,8 +62,46 @@ const Promo: React.FC = () => {
   );
 };
 
+const VerticalRoot: React.FC<PromoProps> = ({ audioFile }) => {
+  useFonts();
+  return (
+    <>
+      {audioFile ? <Audio src={staticFile(audioFile)} /> : null}
+      <VPromo />
+    </>
+  );
+};
+
+const CoverRoot: React.FC = () => {
+  useFonts();
+  return <Cover />;
+};
+
 export const Root: React.FC = () => (
   <>
-    <Composition id="TriggerPromo" component={Promo} durationInFrames={TOTAL} fps={FPS} width={1920} height={1080} />
+    <Composition
+      id="TriggerPromo"
+      component={Promo}
+      durationInFrames={TOTAL}
+      fps={FPS}
+      width={1920}
+      height={1080}
+      defaultProps={{ audioFile: '' }}
+    />
+    <Composition
+      id="TriggerPromoVertical"
+      component={VerticalRoot}
+      durationInFrames={VERTICAL_TOTAL}
+      fps={FPS}
+      width={1080}
+      height={1920}
+      defaultProps={{ audioFile: '' }}
+    />
+    <Still
+      id="TriggerCover"
+      component={CoverRoot}
+      width={1920}
+      height={1200}
+    />
   </>
 );

@@ -48,13 +48,13 @@ export function spinePath(b: BezierPts, t0 = 0, t1 = 1): string {
   return pts.join(' ');
 }
 
-// 棱镜光带：两头细中间鼓的琥珀光带。progress 控制生长，gap 控制断裂
+// 棱镜光带：两头细中间鼓的光带。progress 控制生长，gap 控制断裂
 export const Ribbon: React.FC<{
   b: BezierPts;
   progress?: number;        // 画到哪里 0..1
   gap?: number;             // 断裂缝隙（0=完整），在中点断开
   maxW?: number;
-  color?: 'amber' | 'grey' | 'maple';
+  color?: 'amber' | 'grey' | 'maple' | 'celadon';
   trigger?: boolean;        // 脊线流动虚线
   opacity?: number;
   glow?: boolean;
@@ -62,8 +62,15 @@ export const Ribbon: React.FC<{
 }> = ({ b, progress = 1, gap = 0, maxW = 2.8, color = 'amber', trigger = false, opacity = 1, glow = true, widthScale = 1 }) => {
   const id = useId().replace(/:/g, '');
   const f = useCurrentFrame();
-  const col = color === 'amber' ? C.amber : color === 'maple' ? C.maple : '#6B6157';
+  const col = color === 'amber' ? C.amber : color === 'maple' ? C.maple : color === 'celadon' ? C.celadon : '#6B6157';
   const segs: [number, number][] = gap > 0 ? [[0, 0.5 - gap], [0.5 + gap, 1]] : [[0, 1]];
+  const glowCss = !glow
+    ? undefined
+    : color === 'amber'
+      ? 'drop-shadow(0 0 4px rgba(224,142,44,0.4))'
+      : color === 'celadon'
+        ? 'drop-shadow(0 0 5px rgba(94,139,116,0.42))'
+        : undefined;
   return (
     <g opacity={opacity}>
       <defs>
@@ -84,7 +91,7 @@ export const Ribbon: React.FC<{
               points={ribbonPolygon(b, localEnd, maxW * widthScale, 48, t0)}
               fill={`url(#${id})`}
               opacity={0.9}
-              style={glow && color === 'amber' ? { filter: 'drop-shadow(0 0 4px rgba(224,142,44,0.4))' } : undefined}
+              style={glowCss ? { filter: glowCss } : undefined}
             />
             <path
               d={spinePath(b, t0, localEnd)} fill="none"
@@ -99,10 +106,10 @@ export const Ribbon: React.FC<{
   );
 };
 
-// 彗星光点：沿贝塞尔飞行，琥珀光晕 + 6 帧拖尾
+// 彗星光点：沿贝塞尔飞行，琥珀/青瓷光晕 + 6 帧拖尾
 export const Comet: React.FC<{
-  b: BezierPts; t: number; visible?: boolean; size?: number;
-}> = ({ b, t, visible = true, size = 4 }) => {
+  b: BezierPts; t: number; visible?: boolean; size?: number; tint?: 'amber' | 'celadon';
+}> = ({ b, t, visible = true, size = 4, tint = 'amber' }) => {
   if (!visible || t < 0 || t > 1) return null;
   const pts: number[][] = [];
   for (let k = 0; k < 6; k++) {
@@ -110,13 +117,15 @@ export const Comet: React.FC<{
     if (tk >= 0) pts.push(bez(b.p0, b.p1, b.p2, b.p3, tk));
   }
   const head = bez(b.p0, b.p1, b.p2, b.p3, t);
+  const glow = tint === 'celadon'
+    ? 'drop-shadow(0 0 14px rgba(94,139,116,0.75)) drop-shadow(0 0 4px rgba(94,139,116,0.9))'
+    : 'drop-shadow(0 0 16px rgba(224,142,44,0.7)) drop-shadow(0 0 4px rgba(224,142,44,0.9))';
   return (
     <g>
       {pts.map((p, i) => (
         <circle key={i} cx={p[0]} cy={p[1]} r={size * (1 - i / 7)} fill={C.ivory} opacity={0.35 * (1 - i / 6)} />
       ))}
-      <circle cx={head[0]} cy={head[1]} r={size} fill={C.ivory}
-        style={{ filter: 'drop-shadow(0 0 16px rgba(224,142,44,0.7)) drop-shadow(0 0 4px rgba(224,142,44,0.9))' }} />
+      <circle cx={head[0]} cy={head[1]} r={size} fill={C.ivory} style={{ filter: glow }} />
     </g>
   );
 };

@@ -19,3 +19,14 @@ export const SECTIONS = {
   S10: { from: bar(56), bars: 5 },
 } as const;
 export const TOTAL = bar(61); // 7200
+
+// 竖屏短版（40s · 20 小节 · 2400 帧）
+export const VSECTIONS = {
+  V0: { from: 0,    dur: 240 },
+  V1: { from: 240,  dur: 360 },
+  V2: { from: 600,  dur: 240 },
+  V3: { from: 840,  dur: 480 },
+  V4: { from: 1320, dur: 600 },
+  V5: { from: 1920, dur: 480 },
+} as const;
+export const VERTICAL_TOTAL = 2400;

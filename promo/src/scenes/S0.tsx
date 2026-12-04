@@ -1,12 +1,12 @@
 import React from 'react';
 import { interpolate, random, useCurrentFrame } from 'remotion';
-import { C, EASE_OUT, EASE_INOUT, FONT, TYPE } from '../tokens';
+import { C, EASE_OUT, EASE_INOUT, TYPE } from '../tokens';
 import { NightBg } from '../components/CanvasBg';
 import { World } from '../components/World';
 import { NightTerminal } from '../components/ui';
 import { InkBleed } from '../components/text';
 
-// S0 · 冷开 · 孤岛（f0–480 局部帧）
+// S0 · 冷开 · 孤岛（v2 · 四厂商：DEVIN / CODEX / DSH / ANTIGRAVITY，f0–480 局部帧）
 export const S0: React.FC = () => {
   const f = useCurrentFrame();
 
@@ -15,23 +15,24 @@ export const S0: React.FC = () => {
     ? interpolate(f, [0, 240], [1.0, 1.05])
     : interpolate(f, [240, 420], [1.05, 0.78], { easing: EASE_INOUT, extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
 
-  // ---- 窗口点亮：f30/f60/f90，24 帧 EASE_OUT
+  // ---- 四扇窗口依次点亮：f30 / f60 / f90 / f120（上行琶音），24 帧 EASE_OUT
   const winIn = (at: number) => interpolate(f - at, [0, 24], [0, 1], { easing: EASE_OUT, extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
   const flash = (at: number) => interpolate(f - at, [0, 6, 24], [1, 0.5, 0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
 
-  // ---- 窗口漂移疏离（f420-480）
-  const drift = interpolate(f, [420, 480], [0, 40], { easing: EASE_OUT, extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
+  // ---- 窗口四向漂移疏离（f420-480）
+  const drift = interpolate(f, [420, 480], [0, 42], { easing: EASE_OUT, extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
 
   // ---- 滚动行数：每 12 帧一行，相互错开
   const lines = (off: number) => Math.max(1, Math.floor((f - off) / 12) + 4);
 
   const wins = [
-    { v: 'devin', x: 430 - drift, y: 330, w: 520, h: 320, z: -260, blur: 1.5, at: 30, linesOff: 0 },
-    { v: 'codex', x: 960, y: 560, w: 620, h: 380, z: 0, blur: 0, at: 60, linesOff: 4 },
-    { v: 'dsh', x: 1500 + drift, y: 300, w: 520, h: 320, z: -320, blur: 2, at: 90, linesOff: 8 },
+    { v: 'devin',       label: 'devin',       x: 400 - drift,        y: 315 - drift * 0.35, w: 500, h: 300, z: -260, blur: 1.5, at: 30,  linesOff: 0 },
+    { v: 'codex',       label: 'codex',       x: 900 - drift * 0.2,  y: 550 + drift * 0.25, w: 590, h: 350, z: 0,    blur: 0,   at: 60,  linesOff: 4 },
+    { v: 'dsh',         label: 'DeepSeek',    x: 1480 + drift,       y: 285 - drift * 0.35, w: 500, h: 300, z: -320, blur: 2,   at: 90,  linesOff: 8 },
+    { v: 'antigravity', label: 'antigravity', x: 1545 + drift * 0.8, y: 730 + drift * 0.45, w: 480, h: 285, z: -160, blur: 1,   at: 120, linesOff: 12 },
   ];
 
-  // ---- 断裂虚线粒子
+  // ---- 断裂虚线粒子（沿整条线段分布，重力飘散）
   const particles = (seedPre: string, startF: number, x0: number, y0: number, x1: number, y1: number) => {
     const age = f - startF;
     if (age < 0 || age > 40) return null;
@@ -40,29 +41,39 @@ export const S0: React.FC = () => {
       const t = i / 40;
       const px = x0 + (x1 - x0) * t;
       const py = y0 + (y1 - y0) * t;
-      const vx = (random(`${seedPre}x${i}`) - 0.5) * 3;
-      const vy = random(`${seedPre}y${i}`) * -1 + 0.5;
+      const vx = (random(`${seedPre}x${i}`) - 0.5) * 3.4;
+      const vy = random(`${seedPre}y${i}`) * -1.4 + 0.4;
       const g = 0.15 * age * age * 0.5;
       arr.push(
-        <circle key={i} cx={px + vx * age} cy={py + vy * age + g} r={1.6}
-          fill="rgba(250,247,241,0.5)" opacity={interpolate(age, [0, 24, 40], [0.8, 0.5, 0], { extrapolateRight: 'clamp' })} />
+        <circle key={i} cx={px + vx * age} cy={py + vy * age + g} r={1.7}
+          fill="rgba(250,247,241,0.55)"
+          opacity={interpolate(age, [0, 24, 40], [0.85, 0.45, 0], { extrapolateRight: 'clamp' })} />
       );
     }
     return arr;
   };
 
-  // 虚线伸出进度：f300 起 36 帧到中点
-  const dash1Prog = interpolate(f, [300, 336], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
-  const dash1Shake = f > 336 && f < 348 ? Math.sin(f * 2.5) * 3 : 0;
-  const dash1Gone = f >= 348;
-  const dash2Prog = interpolate(f, [360, 378], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
-  const dash2Gone = f >= 390;
+  // ---- 三次尝试连接（一次比一次快）：
+  // 1) DEVIN → CODEX: f300..336 伸出, f336..348 颤抖, f348 碎裂
+  const d1Prog = interpolate(f, [300, 336], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
+  const d1Shake = f > 336 && f < 348 ? Math.sin(f * 2.5) * 3.5 : 0;
+  const d1Gone = f >= 348;
+
+  // 2) CODEX → DSH: f360..378 伸出, f378..388 颤抖, f388 碎裂
+  const d2Prog = interpolate(f, [360, 378], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
+  const d2Shake = f > 378 && f < 388 ? Math.sin(f * 3.2) * 3.5 : 0;
+  const d2Gone = f >= 388;
+
+  // 3) ANTIGRAVITY → CODEX: f390..400 伸出, f400..406 颤抖, f406 碎裂
+  const d3Prog = interpolate(f, [390, 400], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
+  const d3Shake = f > 400 && f < 406 ? Math.sin(f * 4.0) * 3.5 : 0;
+  const d3Gone = f >= 406;
 
   return (
     <div style={{ position: 'absolute', inset: 0 }}>
       <NightBg grid={f >= 240} />
       <World scale={camScale}>
-        {/* 三扇终端 */}
+        {/* 四扇暗场玻璃终端 */}
         {wins.map(w => {
           const p = winIn(w.at);
           return (
@@ -76,40 +87,46 @@ export const S0: React.FC = () => {
                   flash={flash(w.at)}
                 />
               </div>
-              {/* KICKER 小字 */}
-              {p > 0.5 && (
+              {p > 0.45 && (
                 <div style={{
-                  position: 'absolute', left: w.x, top: w.y + w.h / 2 + 26, transform: 'translateX(-50%)',
-                  ...TYPE.KICKER, color: C.nightDim, opacity: p, fontSize: 16,
-                }}>{w.v === 'dsh' ? 'DeepSeek' : w.v}</div>
+                  position: 'absolute', left: w.x, top: w.y + w.h / 2 + 22, transform: 'translateX(-50%)',
+                  ...TYPE.KICKER, color: C.nightDim, opacity: p, fontSize: 15,
+                }}>{w.label}</div>
               )}
             </React.Fragment>
           );
         })}
 
-        {/* 断裂的虚线 + 粒子 */}
-        <svg width={1920} height={1080} style={{ position: 'absolute', inset: 0 }}>
-          {!dash1Gone && dash1Prog > 0 && (
-            <line x1={690} y1={330} x2={690 + (790 - 690) * dash1Prog} y2={330 + (440 - 330) * dash1Prog + dash1Shake}
-              stroke="rgba(250,247,241,0.3)" strokeWidth={1.5} strokeDasharray="5 7" />
+        {/* 三条先后尝试连接并碎裂的灰色虚线 */}
+        <svg width={1920} height={1080} style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}>
+          {!d1Gone && d1Prog > 0 && (
+            <line x1={650} y1={340} x2={650 + (770 - 650) * d1Prog} y2={340 + (450 - 340) * d1Prog + d1Shake}
+              stroke="rgba(250,247,241,0.34)" strokeWidth={1.6} strokeDasharray="5 7" />
           )}
-          {particles('p1', 348, 740, 385, 740, 385)}
-          {!dash2Gone && dash2Prog > 0 && (
-            <line x1={1270} y1={480} x2={1270 + (1380 - 1270) * dash2Prog} y2={480 + (380 - 480) * dash2Prog}
-              stroke="rgba(250,247,241,0.3)" strokeWidth={1.5} strokeDasharray="5 7" />
+          {particles('p1', 348, 650, 340, 770, 450)}
+
+          {!d2Gone && d2Prog > 0 && (
+            <line x1={1195} y1={450} x2={1195 + (1335 - 1195) * d2Prog} y2={450 + (350 - 450) * d2Prog + d2Shake}
+              stroke="rgba(250,247,241,0.34)" strokeWidth={1.6} strokeDasharray="5 7" />
           )}
-          {particles('p2', 390, 1325, 430, 1325, 430)}
+          {particles('p2', 388, 1195, 450, 1335, 350)}
+
+          {!d3Gone && d3Prog > 0 && (
+            <line x1={1305} y1={680} x2={1305 + (1195 - 1305) * d3Prog} y2={680 + (620 - 680) * d3Prog + d3Shake}
+              stroke="rgba(250,247,241,0.34)" strokeWidth={1.6} strokeDasharray="5 7" />
+          )}
+          {particles('p3', 406, 1305, 680, 1195, 620)}
         </svg>
 
-        {/* H1 文案 */}
-        {f >= 120 && f < 240 && (
-          <InkBleed text="它们每一个都很强。" at={120}
-            style={{ position: 'absolute', left: 0, right: 0, top: 850, textAlign: 'center', ...TYPE.H1, color: C.nightText }} />
+        {/* H1 文案（严守底部 120px 安全区） */}
+        {f >= 150 && f < 240 && (
+          <InkBleed text="它们每一个都很强。" at={150}
+            style={{ position: 'absolute', left: 0, right: 0, top: 830, textAlign: 'center', ...TYPE.H1, fontSize: 72, color: C.nightText }} />
         )}
         {f >= 330 && (
           <div style={{ opacity: interpolate(f, [460, 470], [1, 0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' }) }}>
             <InkBleed text="但它们是孤岛。" at={330} accent="孤岛"
-              style={{ position: 'absolute', left: 0, right: 0, top: 850, textAlign: 'center', ...TYPE.H1, color: C.nightText }} />
+              style={{ position: 'absolute', left: 0, right: 0, top: 830, textAlign: 'center', ...TYPE.H1, fontSize: 72, color: C.nightText }} />
           </div>
         )}
       </World>

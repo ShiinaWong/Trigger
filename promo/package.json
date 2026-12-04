@@ -1,11 +1,20 @@
 {
   "name": "trigger-promo",
-  "version": "0.1.0",
+  "version": "0.2.1",
   "private": true,
   "type": "commonjs",
   "scripts": {
     "studio": "remotion studio",
-    "render": "remotion render"
+    "render": "remotion render",
+    "typecheck": "tsc --noEmit",
+    "export:meta": "node scripts/export-meta.mjs",
+    "qa": "node scripts/render-qa.mjs qa",
+    "render:stills": "node scripts/render-qa.mjs stills",
+    "render:preview": "remotion render TriggerPromo out/trigger-promo-preview.mp4 --codec=h264 --crf=20 --scale=0.5",
+    "render:1080p": "remotion render TriggerPromo out/trigger-promo-1080p.mp4 --codec=h264 --crf=17",
+    "render:4k": "remotion render TriggerPromo out/trigger-promo-4k.mp4 --codec=h264 --crf=16 --scale=2",
+    "render:vertical": "remotion render TriggerPromoVertical out/trigger-promo-vertical.mp4 --codec=h264 --crf=17",
+    "render:cover": "remotion still TriggerCover out/cover-master.png"
   },
   "dependencies": {
     "@remotion/cli": "^4.0.530",
