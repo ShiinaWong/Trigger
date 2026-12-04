@@ -426,9 +426,27 @@ export class FlowEngine extends EventEmitter {
       this.inbox.emit('node-config-patch', { nodeId: node.id, patch: { oneShotPrompt: null } });
       this.log(state, 'node-start', node.id, undefined, `「${node.label}」消费一次性提示词（已自动清除）：${oneShot.slice(0, 60)}`);
     }
+    // 流程结构上下文：agent 只看得见自己的一亩三分地——不知道下游蹲着
+    // 审查节点、自己在循环第几圈，就会像 postmortem 里那样首轮即 break
+    // （"剩余步骤需用户输入"式误判，循环一次完整迭代都没跑完）。
+    // 只给事实不加限制——收敛判断仍是 agent 的，但给它判断所需的全部信息。
+    const upLabels = graph.edges.filter((e) => e.target === node.id && e.source !== node.id)
+      .map((e) => `「${labelOf(e.source)}」`);
+    const downLabels = graph.edges.filter((e) => e.source === node.id && e.target !== node.id)
+      .map((e) => `「${labelOf(e.target)}」${e.on.startsWith('trigger:') ? `（经 [[trigger:${e.on.slice('trigger:'.length)}]]）` : ''}`);
+    const structureLines = [
+      '',
+      '【你在流程图中的位置——判断收敛/分支前必读】',
+      upLabels.length > 0 ? `- 上游（给你输入）：${[...new Set(upLabels)].join('、')}` : '- 上游：无（你是流程起点）',
+      downLabels.length > 0 ? `- 下游（接收你产出的节点）：${[...new Set(downLabels)].join('、')}——他们会基于你的产出继续工作` : '- 下游：无（你是流程终点）',
+      `- 本次是你在本次运行中的第 ${visit} 次执行`,
+      nodeInCycle(graph, node.id) && visit === 1
+        ? '- 注意：你处于循环结构中且这是首次执行——下游节点还没有任何机会评估你的产出，此时几乎不该 break'
+        : '',
+    ].filter(Boolean).join(String.fromCharCode(10));
     const fullPrompt = relayAtStart
-      ? preamble + relayBlock
-      : preamble + bodyPrompt + upstreamBlock + oneShotBlock;
+      ? preamble + relayBlock + String.fromCharCode(10) + structureLines
+      : preamble + structureLines + String.fromCharCode(10) + bodyPrompt + upstreamBlock + oneShotBlock;
 
     const adapter = (adapters as Record<string, (typeof adapters)[keyof typeof adapters]>)[node.adapter as AdapterKind] as (typeof adapters)[keyof typeof adapters] | undefined;
     let output = '';
