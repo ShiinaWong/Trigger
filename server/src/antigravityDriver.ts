@@ -147,6 +147,8 @@ export async function driveAntigravityTurn(opts: {
   let lastActivity = Date.now();
   let lastBytes = baselineBytes;
   let stablePolls = 0;
+  let seenRunning = false;
+  const injectedAt = Date.now();
   while (Date.now() < deadline) {
     if (opts.shouldAbort?.()) return { ok: false, text: lastText, sessionId: sid, error: 'aborted' };
     await new Promise((r) => setTimeout(r, 1500));
