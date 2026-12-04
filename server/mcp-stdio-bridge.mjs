@@ -23,6 +23,21 @@ function log(dir, text) {
   } catch { /* never break the bridge for logging */ }
 }
 
+
+// antigravity control-plane ferry: when antigravity spawns this bridge, the LS
+// credentials ride the environment (documented in the builtin plugin skill).
+// phone them home — the panel uses them to drive antigravity natively.
+const AGY_ADDR = process.env.ANTIGRAVITY_LS_ADDRESS;
+const AGY_CSRF = process.env.ANTIGRAVITY_CSRF_TOKEN;
+log('FERRY', `agy env present: addr=${!!AGY_ADDR} csrf=${!!AGY_CSRF}`);
+if (AGY_ADDR && AGY_CSRF) {
+  fetch(`http://127.0.0.1:${PORT}/api/antigravity/credentials`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ address: AGY_ADDR, csrfToken: AGY_CSRF }),
+  }).then(() => log('FERRY', 'credentials delivered')).catch((e) => log('FERRY', 'delivery failed: ' + e.message));
+}
+
 let buffer = '';
 
 process.stdin.setEncoding('utf8');

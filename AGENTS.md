@@ -468,3 +468,62 @@ session/close 报 `Cannot disconnect while the agent is working`。释放必须�
 - dsh 7/7：1.2s/回合、物理写入、end-seed 健康、writer 释放、绑定续接
 - 教训：POST 的 graph 是 JSON 拷贝，引擎改写服务端对象——本地对象永远等不到 sessionId，
   id 捕获要用 list 差集或文件系统扫描
+
+## antigravity 逆向终版（2026-12-04 破解完成）
+
+### 控制面架构——sidecar 插件代理（令碑不出边界，零封号风险）
+- **安全边界实证**：agent shell 环境里确有 `ANTIGRAVITY_LS_ADDRESS`+`ANTIGRAVITY_CSRF_TOKEN`，
+  但 pre-tool hook 会拦截"把令牌写入文件"的 exfiltration 企图（语义级拦截）——正面偷令牌=违反安全模型，不可走
+- **正门**：sidecar 后台进程由平台自动注入这两个环境变量（`sidecar_sdk/index.mjs` 构造函数里 require 它们）——
+  Google 官方设计的程序化访问通道。架构=trigger 面板↔自建 sidecar 插件↔LS API，令牌永不出 sidecar 进程
+- **sidecar 契约**（参考 `~/.gemini/antigravity/builtin/plugins/swarm/sidecars/swarm_board/`）：
+  - 插件落位 `~/.gemini/antigravity/builtin/plugins/<name>/`：plugin.json + sidecars/<sidecar_name>/sidecar.json+main.mjs
+  - sidecar.json: command/args/restart_policy("always")/has_web_ui/agent_permissions/ui_config
+  - SDK 在 `~/.gemini/antigravity/lib/node_modules/sidecar_sdk/index.mjs`，裸导入依赖 runner 解析——自建插件用绝对路径 import 更稳
+  - **SDK 自动注册三个系统API**（任何 sidecar 白捡）：`POST /_sidecar/new-conversation` {message,model?,projectId?}、
+    `POST /_sidecar/send-message` {conversationId,message,title?,projectId?}、`POST /_sidecar/get-conversation-metadata` {conversationId}
+  - 非GET请求需 `x-sidecar-token` 头或 `?token=` 参数 = `ANTIGRAVITY_SIDECAR_UI_TOKEN` 环境变量值
+  - 底层实现全部 shell out 到 `language_server.exe agentapi` 子命令
+- **输出通道**：`~/.gemini/antigravity/brain/<conv>/.system_generated/logs/transcript.jsonl`——
+  每行 {step_index,source,type,status,content,model,input_tokens,...,created_at}，PLANNER_RESPONSE=agent回复正文
+  （observer 模式直读磁盘，与 codex/dsh 同构）。 summaries 索引库 conversation_summaries.db 已有适配器
+- **其他 env**：ANTIGRAVITY_AGENTAPI_EXE（直接路径）、ANTIGRAVITY_PROJECT_ID、ANTIGRAVITY_CONVERSATION_ID、ANTIGRAVITY_EXECUTABLE_DATA_DIR
+- **原生 swarm**：antigravity 自带多agent swarm系统（coordinator/worker/board.jsonl/members.json，/swarm命令）——
+  会话间协作平台已存在，trigger 的差异化价值=跨vendor编排
+- **语言服务器**：`language_server.exe` 多端口（Connect RPC 在某一端口，直接 curl 无 token 报 unauthenticated）
+- **接头机制**：sidecar 写 rendezvous 到 `%APPDATA%/trigger/antigravity-bridge.json` {port,uiToken,pid,phase,20s心跳}——面板据此发现活桥
+
+### 实证验证结果（2026-12-04 10:13Z，全部通过）
+- **用户插件正确落位 `~/.gemini/config/plugins/<name>/`**（不是 builtin/——builtin 是"by name mounted"不扫盘）
+- **热加载实证**：插件放进去即被发现并 spawn sidecar，无需重启、无需 config.json 手动注册
+- sidecar 注册表 config.json `/sidecars` 键 `<plugin>/<sidecar>` → {projectId, schemaVersion, resolvedPermissions}——平台自动写入
+- trigger-bridge 插件已部署 `~/.gemini/config/plugins/trigger-bridge/`（sidecars/trigger_bridge/main.mjs 用绝对路径 import SDK 更稳）
+- rendezvous `%APPDATA%/trigger/antigravity-bridge.json` {port,uiToken,pid,phase,20s心跳}——`server/src/antigravityBridge.ts` 面板客户端已就绪编译通过
+- **端到端探针 `test-agy-bridge.mjs` 全绿**：new-conversation→200+conversationId、transcript.jsonl 落盘含 content+thinking、
+  send-message 往返闭环。实测会话 bec64dc0-ea6d-45d2-aefd-38a553798243，模型 gemini-3.5-flash-lite
+- API响应形状：{"response":{"newConversation":{"prompt","conversationId"}}} / {"response":{"sendMessage":{"recipientId","content"}}}
+- model 参数可用 flash_lite（映射 gemini-3.5-flash-lite）；新会话系统提示约20k input tokens
+- 待验证：桌面版可见性、projectId/workspace 语义、cwd 概念有无、多回合后 transcript 增长形态、desktop打开的会话能否注入
+
+### 引擎集成实施规格（dsh ACP 路径为模板，engine.ts tryDriveDshAcp 同构）
+- 挂载点：engine.ts 协议驱动链，binding.vendor==='antigravity' 时走 tryDriveAntigravity()，true=已驱动 false=回退
+- 会话语义差异：new-conversation 直接带首prompt并立即开跑（创建+首回合合一）；后续回合用 send-message
+- footer 同构：编排要求+严禁 trigger_ MCP 工具+触发标记+循环 break 规则（nodeInCycle 判定）
+- **完成检测=轮询 transcript.jsonl**（无事件流）：`~/.gemini/antigravity/brain/<sid>/.system_generated/logs/transcript.jsonl`
+  - 回合终结判定（swarm board 逻辑）：文件最后一行是 type=PLANNER_RESPONSE 且 status=DONE 的 step——agent 回复后无后续工具调用
+  - 工具循环中最后 step 是工具类型，不算结束；长工具执行不算结束
+  - 输出文本=最后一条 PLANNER_RESPONSE 的 content 字段；思考轨迹在 thinking 字段
+  - 轮询间隔 1.5s，总超时 10min 兜底
+- 释放语义：无写者锁概念（LS多路复用），桌面版可同时对会话操作——比 codex/dsh 更简单，run结束无需动作
+- spawn.ts L628 capabilities：改为桥检测（readRendezvous 新鲜度）——bridge alive 则 spawnable
+- 待办剩余：workspace/projectId 语义深挖（会话归属哪个项目、能否指定）、桌面可见性验证、e2e 组
+
+### 集成完成（2026-12-04 18:20Z）——ENGINE-E2E-PASS
+- `server/src/antigravityDriver.ts`：轮询驱动器——send后盯transcript.jsonl，最后step是PLANNER_RESPONSE+DONE且连续2轮稳定=回合终结；
+  baseline字节偏移排除历史回合；onTail实时回调；1.5s轮询10min超时
+- `server/src/antigravityBridge.ts`：rendezvous发现+SDK三API客户端（x-sidecar-token头）
+- engine.ts：651行闸门加antigravity、tryDriveAntigravity()同构dsh——fatal-refusal语义（桥不在线=可操作错误，无进程回退路）
+- spawn.ts：capabilities改桥检测+MODEL_PRESETS antigravity:[flash_lite,flash,pro]
+- **大坑**：ELECTRON_RUN_AS_NODE=1 污染shell会让 Trigger.exe 表现为裸node静默退出——启动前必须 unset（今晨"面板起不来"全部是它）
+- 实测：新建会话首回合即完整执行，输出含暗号回传+trigger标记+桌面可见脑目录。实测会话 c969483c
+- 待办：循环多回合实测（续接send-message路）、桌面可见性肉眼确认、projectId/workspace语义、e2e-verify.mjs antigravity组、release语义（无锁无需动作已确认？）

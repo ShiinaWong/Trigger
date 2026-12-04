@@ -1,0 +1,291 @@
+import React from 'react';
+import { useCurrentFrame } from 'remotion';
+import { C, FONT } from '../tokens';
+import { SESSIONS, EvRow, EVENT_KIND_COLOR } from '../data';
+
+const island: React.CSSProperties = {
+  background: 'rgba(250,247,241,0.88)',
+  backdropFilter: 'blur(16px)',
+  border: `1px solid ${C.hairline}`,
+  borderRadius: 2,
+  boxShadow: '0 8px 30px rgba(42,31,18,0.06)',
+};
+
+// ---------------- Toolbar ----------------
+export const Toolbar: React.FC<{
+  runStatus?: 'idle' | 'running' | 'done'; graphName?: string; pressRun?: boolean;
+}> = ({ runStatus, graphName = '未命名流程', pressRun = false }) => {
+  const btn: React.CSSProperties = {
+    color: C.stone, fontSize: 12.5, padding: '6px 10px', borderRadius: 2, whiteSpace: 'nowrap',
+    fontFamily: FONT.sans, display: 'inline-block',
+  };
+  return (
+    <div style={{
+      ...island, position: 'absolute', top: 12, left: 12, right: 12, height: 46,
+      display: 'flex', alignItems: 'center', gap: 6, padding: '0 12px', zIndex: 20,
+    }}>
+      <span style={{ fontFamily: FONT.serif, fontWeight: 700, fontSize: 16, letterSpacing: '0.06em', color: C.ink }}>Trigger</span>
+      <span style={{
+        fontFamily: FONT.serif, fontSize: 13.5, fontWeight: 500, color: C.ink,
+        padding: '3px 4px', marginLeft: 4, width: 132,
+      }}>{graphName}</span>
+      <span style={{ flex: 1 }} />
+      <span style={btn}>载入示例…</span>
+      <span style={btn}>已保存…</span>
+      <span style={{ ...btn, color: C.maple, fontWeight: 600 }}>＋创建会话</span>
+      <span style={btn}>＋节点</span>
+      <span style={btn}>⊞ 棱镜光带</span>
+      <span style={btn}>⊝ 安装 skill</span>
+      <span style={btn}>⟳ 刷新会话记忆</span>
+      <span style={btn}>保存</span>
+      <span style={{
+        ...btn, background: C.ink, color: C.ivory, fontWeight: 600, padding: '7px 16px',
+        border: `1px solid ${C.ink}`,
+        transform: pressRun ? 'scale(0.985)' : 'none',
+        boxShadow: pressRun ? '0 6px 18px rgba(28,25,23,0.18)' : 'none',
+      }}>▶ 运行</span>
+      {runStatus && runStatus !== 'idle' && (
+        <span style={{
+          fontFamily: FONT.mono, fontSize: 10, letterSpacing: '0.06em', textTransform: 'uppercase',
+          color: runStatus === 'running' ? C.amber : runStatus === 'done' ? C.celadon : C.ash,
+          fontVariantNumeric: 'tabular-nums',
+        }}>{runStatus === 'running' ? 'RUNNING' : 'DONE'}</span>
+      )}
+    </div>
+  );
+};
+
+// ---------------- InputBar ----------------
+export const InputBar: React.FC<{ text?: string; focused?: boolean; cursor?: boolean; placeholder?: string }> = ({
+  text = '', focused = false, cursor = false, placeholder = '本次运行的总目标，模板中用 {{input}} 引用',
+}) => {
+  const f = useCurrentFrame();
+  const blink = Math.floor(f / 15) % 2 === 0;
+  return (
+    <div style={{
+      ...island, position: 'absolute', top: 70, left: '50%', transform: 'translateX(-50%)',
+      width: 620, height: 38, display: 'flex', alignItems: 'center', gap: 10, padding: '0 14px',
+      background: focused ? C.card : 'rgba(245,240,230,0.9)',
+      borderColor: focused ? 'rgba(196,92,28,0.55)' : C.hairline,
+      zIndex: 20,
+    }}>
+      <span style={{
+        fontFamily: FONT.mono, fontSize: 10, fontWeight: 500, letterSpacing: '0.14em', color: C.maple,
+        whiteSpace: 'nowrap', display: 'flex', alignItems: 'center',
+      }}>
+        INPUT //
+        <span style={{ display: 'inline-block', width: 1, height: 12, marginLeft: 10, background: 'rgba(28,25,23,0.15)' }} />
+      </span>
+      <span style={{ flex: 1, color: text ? C.ink : C.ash, fontSize: 13, fontFamily: FONT.sans, whiteSpace: 'pre' }}>
+        {text || placeholder}
+        {cursor && blink && <span style={{ display: 'inline-block', width: 2, height: 14, background: C.amber, verticalAlign: -2, marginLeft: 1 }} />}
+      </span>
+    </div>
+  );
+};
+
+// ---------------- Sessions Sidebar ----------------
+export const Sidebar: React.FC<{
+  highlight?: string; borrowed?: string; x?: number; opacity?: number;
+}> = ({ highlight, borrowed, x = 12, opacity = 1 }) => {
+  const group = (name: string, label: string, count: number, items: string[][], open: boolean) => (
+    <div key={name} style={{ display: 'flex', flexDirection: 'column', minHeight: 0 }}>
+      <div style={{
+        display: 'flex', alignItems: 'center', gap: 6,
+        fontFamily: FONT.mono, fontSize: 10, letterSpacing: '0.12em', textTransform: 'uppercase',
+        color: C.ash, padding: '10px 14px 4px',
+      }}>
+        <span style={{ fontSize: 8, opacity: 0.7 }}>{open ? '▾' : '▸'}</span>
+        <span>{label}</span>
+        <span style={{
+          marginLeft: 'auto', fontSize: 9, padding: '0 5px',
+          background: C.parchment, color: C.ash, borderRadius: 1, fontVariantNumeric: 'tabular-nums',
+        }}>{count}</span>
+      </div>
+      {open && items.map(([title, time], i) => {
+        const isHl = highlight === title;
+        const isBorrowed = borrowed === title;
+        return (
+          <div key={i} style={{
+            padding: '8px 10px', borderBottom: '1px solid rgba(34,29,24,0.06)',
+            background: isHl ? C.inset : 'transparent',
+            boxShadow: isHl ? `inset 2px 0 0 ${C.maple}` : 'none',
+            opacity: isBorrowed ? 0.45 : 1,
+          }}>
+            {isBorrowed ? (
+              <span style={{
+                display: 'block', fontSize: 12.5, color: C.ash,
+                border: '1px dashed rgba(87,80,73,0.4)', borderRadius: 2, padding: '2px 6px',
+              }}>{title}</span>
+            ) : (
+              <span style={{ display: 'block', fontSize: 12.5, lineHeight: 1.35, color: C.ink, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{title}</span>
+            )}
+            <span style={{ fontFamily: FONT.mono, fontSize: 9.5, color: C.ash, letterSpacing: '0.04em', marginTop: 2, display: 'block' }}>{time}</span>
+          </div>
+        );
+      })}
+    </div>
+  );
+  return (
+    <div style={{
+      ...island, position: 'absolute', top: 70, left: x, bottom: 12, width: 264,
+      display: 'flex', flexDirection: 'column', overflow: 'hidden', zIndex: 20, opacity,
+    }}>
+      <div style={{
+        fontFamily: FONT.serif, fontSize: 13, fontWeight: 700, color: C.ink, letterSpacing: '0.05em',
+        padding: '12px 14px 8px', borderBottom: `1px solid ${C.hairline}`,
+      }}>本机会话 — 拖入画布</div>
+      <div style={{ flex: 1, overflow: 'hidden' }}>
+        {group('devin', 'DEVIN', SESSIONS.devin.count, SESSIONS.devin.items, true)}
+        {group('codex', 'CODEX', SESSIONS.codex.count, SESSIONS.codex.items, true)}
+        {group('antigravity', 'ANTIGRAVITY', SESSIONS.antigravity.count, [], false)}
+        {group('dsh', SESSIONS.dsh.label, SESSIONS.dsh.count, SESSIONS.dsh.items, true)}
+      </div>
+      <div style={{ padding: '9px 14px', fontSize: 10.5, lineHeight: 1.6, color: C.ash, borderTop: `1px solid ${C.hairline}` }}>
+        拖会话到画布生成节点，节点继承会话上下文。
+      </div>
+    </div>
+  );
+};
+
+// ---------------- EventLog ----------------
+export const EventLog: React.FC<{
+  rows: EvRow[]; x: number; y: number; width: number; height?: number; scale?: number;
+}> = ({ rows, x, y, width, height = 150, scale = 1 }) => (
+  <div style={{
+    position: 'absolute', left: x, top: y, width, height,
+    background: C.inset, border: `1px solid ${C.hairline}`, borderRadius: 2,
+    overflow: 'hidden', padding: '8px 10px', fontSize: 11 * scale, color: C.ash,
+    transform: `scale(${scale})`, transformOrigin: 'top left',
+  }}>
+    {rows.map((r, i) => (
+      <div key={i} style={{
+        display: 'flex', gap: 8, padding: '3px 0',
+        background: r.kind === 'trigger' ? 'rgba(196,92,28,0.12)' : 'transparent',
+        boxShadow: r.kind === 'trigger' ? `inset 2px 0 0 ${C.maple}` : 'none',
+      }}>
+        <span style={{ fontFamily: FONT.mono, fontSize: 9 * scale, color: C.ash, flex: 'none', paddingTop: 1, fontVariantNumeric: 'tabular-nums' }}>{r.ts}</span>
+        <span style={{ fontFamily: FONT.mono, fontSize: 9 * scale, color: EVENT_KIND_COLOR[r.kind] || C.ash, flex: 'none', textTransform: 'uppercase', letterSpacing: '0.05em', paddingTop: 1 }}>{r.kind}</span>
+        <span style={{ color: C.stone }}>{r.msg}</span>
+      </div>
+    ))}
+  </div>
+);
+
+// ---------------- Keycap 3D ----------------
+export const Keycap: React.FC<{
+  x: number; y: number; label: string; wide?: boolean; pressed?: boolean; scale?: number;
+}> = ({ x, y, label, wide = false, pressed = false, scale = 1 }) => {
+  const w = wide ? 180 : 120;
+  const depth = pressed ? 4 : 10;
+  return (
+    <div style={{ position: 'absolute', left: x - w / 2, top: y - 60, width: w, height: 120, transform: `scale(${scale})`, transformOrigin: 'center' }}>
+      <div style={{ position: 'absolute', left: 0, right: 0, top: depth, height: 120 - depth, background: '#151210', borderRadius: 14 }} />
+      <div style={{
+        position: 'absolute', left: 0, right: 0, top: pressed ? 6 : 0, height: 120 - depth,
+        background: '#2A2522', borderRadius: 14,
+        display: 'flex', alignItems: 'center', justifyContent: 'center',
+        fontFamily: FONT.mono, fontWeight: 600, fontSize: 36, color: C.ivory,
+        boxShadow: pressed ? '0 2px 6px rgba(0,0,0,0.5)' : '0 10px 24px rgba(0,0,0,0.45)',
+      }}>{label}</div>
+    </div>
+  );
+};
+
+// ---------------- StickyNote ----------------
+export const StickyNote: React.FC<{
+  x: number; y: number; text: string; rotate?: number; scale?: number; opacity?: number;
+}> = ({ x, y, text, rotate = 0, scale = 1, opacity = 1 }) => (
+  <div style={{
+    position: 'absolute', left: x, top: y, transform: `translate(-50%,-50%) rotate(${rotate}deg) scale(${scale})`,
+    background: '#F0E4BE', color: '#4A3A28',
+    fontFamily: FONT.serif, fontSize: 18, fontWeight: 600,
+    padding: '14px 18px', width: 190,
+    boxShadow: '0 8px 20px rgba(0,0,0,0.35)', opacity,
+    borderRadius: 1,
+  }}>{text}</div>
+);
+
+// ---------------- NightTerminal 暗场玻璃终端 ----------------
+const NIGHT_POOL = ['▸ reading src/…', '▸ planning 3 steps', '✓ 12 tests passed', '… thinking', '▸ editing 2 files', '✓ done',
+  '▸ parsing output', '▸ writing patches', '✓ build ok', '… reasoning', '▸ searching 4 files', '✓ committed'];
+
+export const NightTerminal: React.FC<{
+  x: number; y: number; w: number; h: number; vendor: string;
+  lines: number;                 // 可见行数（驱动滚动）
+  blur?: number; opacity?: number; scale?: number; z?: number;
+  flash?: number;                // 0..1 点亮闪白
+}> = ({ x, y, w, h, vendor, lines, blur = 0, opacity = 1, scale = 1, z = 0, flash = 0 }) => {
+  const vcolor = C.vendor[vendor] || C.ash;
+  const allLines: string[] = [];
+  for (let i = 0; i < 60; i++) allLines.push(NIGHT_POOL[i % NIGHT_POOL.length]);
+  const visible = allLines.slice(Math.max(0, lines - 8), Math.max(1, lines));
+  return (
+    <div style={{
+      position: 'absolute', left: x - w / 2, top: y - h / 2, width: w, height: h,
+      transform: `translateZ(${z}px) scale(${scale})`,
+      background: C.nightPanel,
+      border: `1px solid rgba(250,247,241,${0.08 + flash * 0.27})`,
+      borderRadius: 4, overflow: 'hidden',
+      filter: blur ? `blur(${blur}px)` : undefined,
+      opacity,
+      boxShadow: '0 24px 60px rgba(0,0,0,0.5)',
+    }}>
+      <div style={{
+        display: 'flex', alignItems: 'center', gap: 8, padding: '10px 14px',
+        borderBottom: '1px solid rgba(250,247,241,0.06)',
+      }}>
+        <span style={{ width: 2, height: 12, background: vcolor }} />
+        <span style={{ fontFamily: FONT.mono, fontSize: 14, letterSpacing: '0.14em', color: C.nightDim, textTransform: 'uppercase' }}>{vendor}</span>
+      </div>
+      <div style={{ padding: '12px 16px', fontFamily: FONT.mono, fontSize: 13, lineHeight: 2.0, color: 'rgba(250,247,241,0.55)' }}>
+        {visible.map((l, i) => (
+          <div key={i} style={{ opacity: 0.35 + (i / Math.max(1, visible.length)) * 0.65 }}>{l}</div>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+// ---------------- DesktopWindow 象牙玻璃「桌面版」窗口 ----------------
+export const DesktopWindow: React.FC<{
+  x: number; y: number; w: number; h: number; title: string;
+  vendor?: string; xray?: number;   // xray 0..1：变线框
+  scale?: number; opacity?: number; z?: number;
+  children?: React.ReactNode;
+}> = ({ x, y, w, h, title, vendor, xray = 0, scale = 1, opacity = 1, z = 0, children }) => {
+  const vcolor = vendor ? (C.vendor[vendor] || C.ash) : C.ash;
+  return (
+    <div style={{
+      position: 'absolute', left: x - w / 2, top: y - h / 2, width: w, height: h,
+      transform: `translateZ(${z}px) scale(${scale})`,
+      background: `rgba(250,247,241,${0.88 * (1 - xray * 0.9)})`,
+      border: `1px solid ${xray > 0 ? `rgba(28,25,23,${0.11 + xray * 0.5})` : C.hairline}`,
+      borderRadius: 2, overflow: 'hidden',
+      boxShadow: xray > 0.5 ? 'none' : '0 14px 36px rgba(42,31,18,0.09)',
+      opacity,
+    }}>
+      <div style={{
+        display: 'flex', alignItems: 'center', gap: 8, padding: '10px 14px',
+        borderBottom: `1px solid ${C.hairline}`,
+      }}>
+        <span style={{ width: 2, height: 12, background: vcolor }} />
+        <span style={{ fontFamily: FONT.mono, fontSize: 12, letterSpacing: '0.14em', color: C.ash }}>{title}</span>
+      </div>
+      <div style={{ position: 'absolute', left: 0, right: 0, top: 41, bottom: 0 }}>{children}</div>
+    </div>
+  );
+};
+
+// 抽象灰条（桌面版窗口内容占位）
+export const GreyBars: React.FC<{ rows?: number; pad?: number }> = ({ rows = 5, pad = 16 }) => (
+  <div style={{ padding: pad }}>
+    {Array.from({ length: rows }).map((_, i) => (
+      <div key={i} style={{
+        height: 10, borderRadius: 2, marginBottom: 12,
+        width: `${88 - (i % 3) * 18}%`,
+        background: `rgba(87,80,73,${0.16 - (i % 3) * 0.03})`,
+      }} />
+    ))}
+  </div>
+);

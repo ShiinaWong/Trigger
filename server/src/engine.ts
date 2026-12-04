@@ -39,6 +39,7 @@ import { InboxBridge } from './inbox.js';
 import { injectIntoDevinSession, releaseDevinSession, spawnVendorSession } from './spawn.js';
 import { getCodexAppServer, releaseCodexWriters } from './codexAppServer.js';
 import { getDshAcp } from './dshAcpClient.js';
+import { driveAntigravityTurn } from './antigravityDriver.js';
 import { dshVendor } from './vendors/dsh.js';
 
 async function resolveDshSessionCwd(sessionId: string): Promise<string | undefined> {
@@ -647,7 +648,7 @@ export class FlowEngine extends EventEmitter {
           // resume-conflict self-heal: a bound session open in the vendor's
           // desktop app fails resume with a single-writer conflict — degrade to
           // a fresh session and retry once rather than completing with garbage.
-          if ((binding.vendor === 'codex' || binding.vendor === 'dsh') && !this.inbox.hasAwaiter(node.id)) {
+          if ((binding.vendor === 'codex' || binding.vendor === 'dsh' || binding.vendor === 'antigravity') && !this.inbox.hasAwaiter(node.id)) {
             let cliOutput = '';
             let cliErrput = '';
             const cliTriggers: string[] = [];
@@ -1003,7 +1004,69 @@ ${footer2}`, effort);
                 return false;
               }
             };
-            if (binding.vendor === 'dsh') {
+            // antigravity bridge path: the sidecar inside antigravity's trust
+            // boundary owns creation+injection; completion is observed by
+            // polling the brain transcript (no event stream exists). there is
+            // no process-spawn fallback for this vendor — a dead bridge is a
+            // fatal logical refusal with an actionable message.
+            const tryDriveAntigravity = async (): Promise<boolean | string> => {
+              if (binding.vendor !== 'antigravity') return false;
+              const cliTriggerNames4 = outgoingTriggerEdges.map((e) => e.on.slice('trigger:'.length));
+              const breakRule4 = nodeInCycle(graph, node.id)
+                ? ' 另外：本节点处于循环结构中——若你判断迭代已经收敛（上游没有新的修改意见、工作已定稿、继续循环不会产生更多价值），改为在最后一行单独输出 [[trigger:break]]：本次完成后不再触发任何下游，循环就此终止。不要滥用——确实无事可做时才 break。'
+                : '';
+              const footer4 = [
+                '---',
+                `【Trigger 编排节点「${cliLabel}」执行要求】`,
+                '- 直接在当前工作区完成上方任务，不要询问用户。',
+                '- 严禁调用任何 trigger_ 开头的 MCP 工具——本轮由面板直接驱动，调用会导致回合卡死。',
+                cliTriggerNames4.length > 0
+                  ? `完成后在最后一行单独输出触发标记：${cliTriggerNames4.map((n2) => `[[trigger:${n2}]]`).join(' 或 ')}（可多个各占一行）。${breakRule4}`
+                  : `完成后在最后一行单独输出 [[trigger:done]] 标记。${breakRule4}`,
+              ].join(String.fromCharCode(10));
+              let sid = typeof binding.sessionId === 'string' ? binding.sessionId : '';
+              const r = await driveAntigravityTurn({
+                sessionId: sid || undefined,
+                prompt: `${fullPrompt}${String.fromCharCode(10)}${String.fromCharCode(10)}${footer4}`,
+                onTail: (tail) => {
+                  nr.tail = tail.slice(-1500);
+                  for (const tr of parseTriggers(tail)) {
+                    if (!nr.triggers.includes(tr)) {
+                      nr.triggers.push(tr);
+                      this.log(state, 'trigger', cliNodeId, undefined, `「${cliLabel}」发出触发信号 [[trigger:${tr}]]`);
+                    }
+                  }
+                  this.emitUpdate(state);
+                },
+                shouldAbort: () => abort.signal.aborted || state.status !== 'running',
+              });
+              if (!r.ok && !r.sessionId) {
+                return `antigravity 驱动失败：${r.error ?? '未知'}`;
+              }
+              if (r.sessionId && !sid) {
+                sid = r.sessionId;
+                (node.config as Record<string, unknown>).sessionId = sid;
+                binding.sessionId = sid;
+                this.log(state, 'node-start', cliNodeId, undefined, `「${cliLabel}」建立 antigravity 会话 ${sid.slice(0, 8)}（桥接正道，桌面版可见）`);
+                this.emitUpdate(state);
+              }
+              if (!this.inbox.hasPending(cliNodeId)) return true;
+              const branchTrig = parseTriggers(r.text).find((x) => x !== 'done');
+              const summary = r.text.trim().slice(-6000) || `（回合结束但无文本输出${r.error ? '：' + r.error : ''}）`;
+              this.log(state, 'node-start', cliNodeId, undefined, `「${cliLabel}」回合完成（antigravity桥接）${branchTrig ? `，分支 [[trigger:${branchTrig}]]` : ''}${r.ok ? '' : '——' + (r.error ?? '')}`);
+              this.emitUpdate(state);
+              this.inbox.manualComplete(cliNodeId, { trigger: branchTrig, summary, output: summary });
+              return true;
+            };
+            if (binding.vendor === 'antigravity') {
+              void tryDriveAntigravity().then((drove) => {
+                if (drove === true) return;
+                const msg = typeof drove === 'string' ? drove : 'antigravity bridge 不可用';
+                this.log(state, 'node-start', cliNodeId, undefined, `「${cliLabel}」无法驱动：${msg}`);
+                this.emitUpdate(state);
+                this.inbox.manualComplete(cliNodeId, { summary: `（节点未执行：${msg}）`, output: `（节点未执行：${msg}）` });
+              });
+            } else if (binding.vendor === 'dsh') {
               void tryDriveDshAcp().then((drove) => {
                 if (!drove) spawnCli(true);
               });

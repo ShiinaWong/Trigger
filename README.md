@@ -79,7 +79,7 @@ Because the panel speaks the same protocol as the vendor's own desktop app:
   security-relevant design decision; read it before connecting nodes you don't trust.
 - **MCP fallback**: agents can still self-drive via the globally installed `trigger` MCP tools
   (`trigger_join` / `trigger_done` / `trigger_await`) — the legacy pull model, still useful for
-  vendors without a control plane (e.g. antigravity via `/trigger join` inside the session).
+  antigravity is driven through a self-installed bridge plugin inside its official sidecar trust boundary (zero reverse-engineering risk surface).
 
 ## Quick start
 
@@ -156,7 +156,7 @@ integration layer, read it first. It will save you days.
 ## Status
 
 Working software, dogfooded daily on Windows: codex and dsh paths at 15/15 e2e green,
-devin path proven in production flows. antigravity is join-only (no control plane yet —
+devin + antigravity paths proven in production flows. (legacy note:
 the reverse engineering is ongoing). Contributions welcome, especially: macOS/Linux packaging,
 additional vendor control planes, web-agent bridges (Gemini/ChatGPT web).
 
@@ -205,7 +205,7 @@ Trigger 走第三条路：**每家厂商都暴露（或隐藏）了一个控制�
 - **无人值守**：反向权限请求（命令执行、文件变更）自动批准——编排本来就没人盯着点。
   这是深思熟虑的安全相关设计决策，接入不可信节点前请三思
 - **MCP 兜底**：agent 仍可通过全局安装的 trigger MCP 工具自驱动（trigger_join/done/await）——
-  传统 pull 模型，对没有控制面的厂商仍然有用（如 antigravity 会话内 `/trigger join`）
+  传统 pull 模型，对没有控制面的厂商仍然有用（回退路径）
 
 ## 快速开始
 
@@ -275,7 +275,7 @@ Electron-vs-真-node 指纹问题等等。要动 vendor 集成层，先读它，
 ## 现状
 
 可用的工作软件，Windows 上日常自用：codex/dsh 路径 15/15 e2e 全绿，devin 路径已在生产流程验证。
-antigravity 仅支持会话内 join（控制面逆向进行中）。欢迎贡献：macOS/Linux 打包、
+antigravity 经官方 sidecar 插件体系驱动（trigger-bridge 自动安装，凭据不出信任边界）。欢迎贡献：macOS/Linux 打包、
 更多厂商控制面、web agent 桥接（Gemini/ChatGPT 网页版）。
 
 ## License

@@ -1,6 +1,6 @@
 import { appendFileSync as _crashLog, mkdirSync as _mkd } from 'node:fs';
 import { join as _j } from 'node:path';
-import { homedir as _h } from 'node:os';
+import { homedir as _h, homedir } from 'node:os';
 const _logFile = _j(_h(), 'AppData/Roaming/trigger/server-crash.log');
 function _clog(kind: string, err: unknown): void {
   try {
@@ -13,7 +13,7 @@ process.on('unhandledRejection', (e) => { _clog('unhandledRejection', e); });
 import express from 'express';
 import { createServer } from 'node:http';
 import { WebSocketServer } from 'ws';
-import { existsSync, readFileSync, openSync, readSync, closeSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync, openSync, readSync, closeSync } from 'node:fs';
 import { execSync } from 'node:child_process';
 import { join, dirname } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
@@ -31,6 +31,7 @@ import { spawnVendorSession, spawnCapabilities, listModelsRich, launchAuthFlow, 
 import { getDefaultDevinAcp } from './acpClient.js';
 import type { Graph, RunState, Vendor } from './types.js';
 import { buildTriggerPreamble } from './triggers.js';
+import { ensureAntigravityBridgePlugin } from './antigravityPluginInstall.js';
 
 const PORT = Number(process.env.TRIGGER_PORT ?? 4319);
 const app = express();
@@ -342,6 +343,33 @@ function codexRolloutCwd(rolloutPath: string): string | undefined {
   return undefined;
 }
 
+// antigravity control-plane credentials, ferried home by the MCP bridge when
+// antigravity spawns it inside its trust boundary (env vars documented in the
+// builtin plugin skill). memory + disk so the antigravity driver can use them.
+const agyCredsFile = join(process.env.APPDATA ?? join(homedir(), 'AppData', 'Roaming'), 'trigger', 'antigravity-creds.json');
+let agyCreds: { address: string; csrfToken: string } | null = null;
+try {
+  if (existsSync(agyCredsFile)) agyCreds = JSON.parse(readFileSync(agyCredsFile, 'utf8'));
+} catch { /* corrupt file — ignore, ferry will refresh */ }
+
+app.post('/api/antigravity/credentials', (req, res) => {
+  const { address, csrfToken } = req.body as { address?: string; csrfToken?: string };
+  if (!address || !csrfToken) {
+    res.status(400).json({ error: 'address/csrfToken required' });
+    return;
+  }
+  agyCreds = { address, csrfToken };
+  try {
+    writeFileSync(agyCredsFile, JSON.stringify(agyCreds));
+  } catch { /* memory copy still works */ }
+  console.log('[antigravity] control-plane credentials received via MCP ferry');
+  res.json({ ok: true });
+});
+
+app.get('/api/antigravity/credentials', (_req, res) => {
+  res.json({ present: !!agyCreds, address: agyCreds?.address });
+});
+
 app.get('/api/spawn/workspaces', async (req, res) => {
   const vendor = String(req.query.vendor ?? 'devin') as Vendor;
   const adapter = vendor === 'codex' ? codexVendor : vendor === 'dsh' ? dshVendor : devinVendor;
@@ -520,6 +548,7 @@ app.get('/api/examples', (_req, res) => {
 });
 
 server.listen(PORT, () => {
+  ensureAntigravityBridgePlugin();
   console.log(`[trigger] server listening on http://localhost:${PORT}`);
   // reaper: devin.exe acp children do NOT die with their parent on Windows.
   // every past panel crash/restart leaks one — and each zombie holds its

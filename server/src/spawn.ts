@@ -97,6 +97,7 @@ const MODEL_PRESETS: Partial<Record<Vendor, string[]>> = {
   devin: [], // populated live from `devin models` when authenticated
   codex: ['deepseek-flash', 'deepseek-chat', 'deepseek-reasoner'],
   dsh: ['deepseek-flash', 'deepseek-chat', 'deepseek-reasoner'],
+  antigravity: ['gemini-4-hydrogen-medium', 'gemini-4-neon-medium', 'gemini-4-carbon-medium', 'claude-opus-5-5-medium', 'claude-sonnet-5-5-medium', 'flash_lite'],
 };
 
 function logDir(): string {
@@ -345,6 +346,7 @@ export async function listModels(vendor: Vendor): Promise<string[]> {
 // the official persistence path is `authenticate` with _meta.api_key — the
 // user pastes a key once, we store it locally and auto-auth on every boot.
 import { readFileSync, writeFileSync } from 'node:fs';
+import { antigravityBridgeAvailable } from './antigravityBridge.js';
 
 function triggerConfigPath(): string {
   const appData = process.env.APPDATA ?? join(homedir(), 'AppData', 'Roaming');
@@ -625,7 +627,12 @@ export async function spawnCapabilities(): Promise<SpawnCapability[]> {
       models: MODEL_PRESETS.codex ?? [],
       needsAuth: existsSync(codexAuth) || codexUsesCustomProvider(home) ? undefined : 'codex login',
     },
-    { vendor: 'antigravity', spawnable: false, reason: '桌面会话内用 /trigger join 接入（直连 API 逆向中）', models: [] },
+    {
+      vendor: 'antigravity',
+      spawnable: antigravityBridgeAvailable(),
+      reason: antigravityBridgeAvailable() ? undefined : 'antigravity 桥未上线——启动 antigravity 即可（trigger-bridge 插件热加载）',
+      models: MODEL_PRESETS.antigravity ?? [],
+    },
     {
       vendor: 'dsh',
       spawnable: existsSync(join(home, '.dsh', '.credentials.yaml')),
