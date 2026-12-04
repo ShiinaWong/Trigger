@@ -36,6 +36,18 @@ const VENDOR_LABEL: Record<string, string> = {
   dsh: 'dsh',
 };
 
+// antigravity models are two-dimensional: family × strength, composed into
+// `<family>-<strength>` for the agentapi control plane. tier availability is
+// probe-verified per family (0.2.1); flash_lite is a flat alias with no tiers.
+const AGY_MATRIX: Record<string, string[]> = {
+  'gemini-4-hydrogen': ['low', 'medium', 'high'],
+  'gemini-4-neon': ['low', 'medium', 'high', 'xhigh'],
+  'gemini-4-carbon': ['low', 'medium', 'high'],
+  'claude-opus-5-5': ['low', 'medium', 'high', 'max'],
+  'claude-sonnet-5-5': ['low', 'medium', 'high'],
+  'flash_lite': [],
+};
+
 export function CreateSpawnDialog(props: {
   onClose: () => void;
   onSpawn: (spec: SpawnSpec) => void;
@@ -52,6 +64,8 @@ export function CreateSpawnDialog(props: {
   const [authLaunched, setAuthLaunched] = useState(false);
   const [thoughtLevel, setThoughtLevel] = useState('');
   const [speed, setSpeed] = useState('');
+  const [agyFamily, setAgyFamily] = useState('');
+  const [agyStrength, setAgyStrength] = useState('');
   const [catalog, setCatalog] = useState<CatalogEntry[]>([]);
   const [apiKey, setApiKey] = useState('');
   const [keySaved, setKeySaved] = useState(false);
@@ -254,19 +268,35 @@ export function CreateSpawnDialog(props: {
               </option>
             ))}
           </select>
+        ) : vendor === 'antigravity' ? (
+          <div className="spawn-config-row">
+            <div className="spawn-config-cell">
+              <select className="spawn-input" value={agyFamily} onChange={(e) => { setAgyFamily(e.target.value); setAgyStrength(''); }}>
+                <option value="">默认模型族</option>
+                {Object.keys(AGY_MATRIX).map((f) => <option key={f} value={f}>{f}</option>)}
+              </select>
+            </div>
+            <div className="spawn-config-cell">
+              <select className="spawn-input" value={agyStrength} onChange={(e) => setAgyStrength(e.target.value)} disabled={!agyFamily || (AGY_MATRIX[agyFamily] ?? []).length === 0}>
+                <option value="">{agyFamily && (AGY_MATRIX[agyFamily] ?? []).length === 0 ? '无强度档位' : '默认强度'}</option>
+                {(AGY_MATRIX[agyFamily] ?? []).map((s) => <option key={s} value={s}>{s}</option>)}
+              </select>
+            </div>
+          </div>
+        ) : models.length > 0 ? (
+          <select className="spawn-input" value={model} onChange={(e) => setModel(e.target.value)}>
+            <option value="">默认</option>
+            {models.map((m) => (
+              <option key={m.value} value={m.value}>{m.name}</option>
+            ))}
+          </select>
         ) : (
-          <>
-            <input
-              className="spawn-input mono"
-              placeholder="默认"
-              value={model}
-              onChange={(e) => setModel(e.target.value)}
-              list="model-suggestions"
-            />
-            <datalist id="model-suggestions">
-              {models.map((m) => <option key={m.value} value={m.value}>{m.name}</option>)}
-            </datalist>
-          </>
+          <input
+            className="spawn-input mono"
+            placeholder="默认"
+            value={model}
+            onChange={(e) => setModel(e.target.value)}
+          />
         )}
 
         {vendor === 'devin' ? (
@@ -310,7 +340,9 @@ export function CreateSpawnDialog(props: {
               props.onSpawn({
                 vendor,
                 cwd: cwd.trim(),
-                model: model.trim() || undefined,
+                model: vendor === 'antigravity'
+                  ? (agyFamily ? (agyStrength ? `${agyFamily}-${agyStrength}` : agyFamily) : undefined)
+                  : model.trim() || undefined,
                 thoughtLevel: thoughtLevel || undefined,
                 speed: speed || undefined,
                 prompt: prompt.trim(),
