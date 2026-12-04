@@ -111,39 +111,62 @@ export async function driveAntigravityTurn(opts: {
   } catch { /* race with creation — zero is safe */ }
 
   const deadline = Date.now() + timeoutMs;
+  // stall detection replaces flat-timeout-as-primary: an active turn PRODUCES
+  // transcript growth. silence means one of three things — long tool execution
+  // (newest step RUNNING → legitimate, keep waiting), deep model thinking
+  // (generous threshold covers it), or a genuine wedge (LS/api hang — the only
+  // case we want to surface). 15min of zero growth with no in-flight tool is
+  // not a working turn by any realistic measure.
+  const stallMs = 15 * 60 * 1000;
   let lastText = '';
-  // stability requirement: the terminating planner step must be the newest
-  // thing for two consecutive polls — a mid-turn planner breath followed by
-  // more tool calls must not complete the turn early.
+  let lastActivity = Date.now();
+  let lastBytes = baselineBytes;
   let stablePolls = 0;
   while (Date.now() < deadline) {
     if (opts.shouldAbort?.()) return { ok: false, text: lastText, sessionId: sid, error: 'aborted' };
     await new Promise((r) => setTimeout(r, 1500));
-    if (!existsSync(tp)) continue;
+    if (!existsSync(tp)) {
+      if (Date.now() - lastActivity > stallMs) {
+        return { ok: false, text: lastText, sessionId: sid, error: '转录文件始终未生成——会话可能未真正启动（15分钟无活动）' };
+      }
+      continue;
+    }
     let raw = '';
     try {
       raw = readFileSync(tp, 'utf8');
     } catch {
       continue;
     }
+    if (raw.length > lastBytes) {
+      lastActivity = Date.now();
+      lastBytes = raw.length;
+    }
     if (raw.length <= baselineBytes) continue;
     const steps = parseSteps(raw.slice(baselineBytes));
     if (steps.length === 0) continue;
-    // latest planner text anywhere in the new region → live tail
+    // live progress narration: newest step of ANY kind — the user watches tool
+    // executions and planner breaths as they land, not just final text
+    const newest = steps[steps.length - 1]!;
     const planners = steps.filter((s) => s.type === 'PLANNER_RESPONSE' && typeof s.content === 'string' && s.content);
-    if (planners.length > 0) {
-      lastText = planners[planners.length - 1]!.content!;
-      opts.onTail?.(lastText);
-    }
-    const last = steps[steps.length - 1]!;
-    if (last.type === 'PLANNER_RESPONSE' && last.status === 'DONE' && typeof last.content === 'string' && last.content) {
+    if (planners.length > 0) lastText = planners[planners.length - 1]!.content!;
+    const narration = newest.type === 'PLANNER_RESPONSE' && newest.content
+      ? newest.content
+      : `⚙ ${newest.type ?? 'step'} ${newest.status ?? ''} — ${(newest.content ?? '').split('\n').filter((l) => l.trim()).slice(-2).join(' · ')}`.slice(0, 400);
+    opts.onTail?.(narration || lastText);
+    if (newest.type === 'PLANNER_RESPONSE' && newest.status === 'DONE' && typeof newest.content === 'string' && newest.content) {
       stablePolls += 1;
       if (stablePolls >= 2) {
-        return { ok: true, text: last.content, sessionId: sid };
+        return { ok: true, text: newest.content, sessionId: sid };
       }
     } else {
       stablePolls = 0;
     }
+    // stall: silence + nothing in flight = wedged. a RUNNING tail (background
+    // task, executing tool, generating planner) is proof of life — wait it out.
+    if (newest.status !== 'RUNNING' && Date.now() - lastActivity > stallMs) {
+      const diag = `15分钟无任何转录活动且无在途任务——判定卡死（LS/API挂起或会话异常）。最后step：${newest.type}/${newest.status} @${newest.created_at ?? '?'}。agent本体可能仍在antigravity里，面板不再等待`;
+      return { ok: false, text: lastText, sessionId: sid, error: diag };
+    }
   }
-  return { ok: false, text: lastText, sessionId: sid, error: `回合超时（${Math.round(timeoutMs / 60000)}分钟未完成）——注意：agent 并未被终止，仍在 antigravity 里继续跑，只是面板不再等待` };
+  return { ok: false, text: lastText, sessionId: sid, error: `达到总时长上限（${Math.round(timeoutMs / 60000)}分钟）——agent并未被终止，仍在antigravity里继续跑，只是面板不再等待` };
 }
