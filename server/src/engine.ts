@@ -835,6 +835,7 @@ ${cliFooter}`,
                     sid = r.sessionId;
                     (node.config as Record<string, unknown>).sessionId = sid;
                     binding.sessionId = sid;
+                    this.inbox.emit('session-reassigned', { nodeId: node.id, sessionId: sid });
                   }
                   this.log(state, 'node-start', cliNodeId, undefined, `「${cliLabel}」通过 ACP 协议驱动会话（桌面版可见，回合完成即释放）`);
                   this.emitUpdate(state);
@@ -977,6 +978,7 @@ ${cliFooter}`,
                     threadId = r.threadId;
                     (node.config as Record<string, unknown>).sessionId = r.threadId;
                     binding.sessionId = r.threadId;
+                    this.inbox.emit('session-reassigned', { nodeId: node.id, sessionId: r.threadId });
                     this.log(state, 'node-start', cliNodeId, undefined, `「${cliLabel}」协议创建会话 ${r.threadId.slice(0, 8)} 并注入回合`);
                   }
                   this.emitUpdate(state);
@@ -1050,6 +1052,7 @@ ${footer2}`, effort);
                 sid = r.sessionId;
                 (node.config as Record<string, unknown>).sessionId = sid;
                 binding.sessionId = sid;
+                this.inbox.emit('session-reassigned', { nodeId: node.id, sessionId: sid });
                 this.log(state, 'node-start', cliNodeId, undefined, `「${cliLabel}」建立 antigravity 会话 ${sid.slice(0, 8)}（桥接正道，桌面版可见）`);
                 this.emitUpdate(state);
               }
