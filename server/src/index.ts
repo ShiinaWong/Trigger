@@ -388,10 +388,10 @@ app.get('/api/spawn/workspaces', async (req, res) => {
           }
         } catch { /* skip */ }
       }
-      res.json({ workspaces: out.slice(0, 30), default: out[0] });
+      res.json(out.slice(0, 30));
       return;
     } catch {
-      res.json({ workspaces: [], default: undefined });
+      res.json([]);
       return;
     }
   }
