@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { AgentNode, FlowEdge, NodeRun, Vendor, ControlTier } from '../types';
 import { SessionControls } from './SessionControls';
+import { AGY_MATRIX, parseAgyModel } from '../agyModels';
 
 interface CatalogEntry {
   id: string;
@@ -12,6 +13,58 @@ interface CatalogEntry {
 // devin session nodes expose the same per-session config the spawn dialog has:
 // model / thought level / speed. edits write to node config AND apply live to
 // the running session through the ACP control plane when one is linked.
+// codex/dsh/antigravity model picker for session nodes. antigravity composes
+// family×strength (creation-time only — agentapi cannot re-model a live
+// conversation); codex/dsh are flat single selects. writes cfg.model.
+function CliModelConfig(props: { vendor: string; cfg: Record<string, unknown>; setCfg: (p: Record<string, unknown>) => void }) {
+  const { vendor, cfg, setCfg } = props;
+  const [flatModels, setFlatModels] = useState<{ value: string; name: string }[]>([]);
+  useEffect(() => {
+    if (vendor === 'antigravity') return;
+    void fetch(`/api/spawn/models?vendor=${vendor}`).then((r) => r.json()).then((j: { models: { value: string; name: string }[] }) => setFlatModels(j.models ?? [])).catch(() => undefined);
+  }, [vendor]);
+  const model = String(cfg.model ?? '');
+  const bound = Boolean(cfg.sessionId);
+
+  if (vendor === 'antigravity') {
+    const { family, strength } = parseAgyModel(model);
+    const tiers = AGY_MATRIX[family] ?? [];
+    const compose = (f: string, s: string) => (f ? (s ? `${f}-${s}` : f) : undefined);
+    return (
+      <>
+        <label>
+          模型族{bound ? '（仅新建会话时生效）' : ''}
+          <select value={family} onChange={(e) => setCfg({ model: compose(e.target.value, '') })}>
+            <option value="">默认</option>
+            {Object.keys(AGY_MATRIX).map((f) => <option key={f} value={f}>{f}</option>)}
+          </select>
+        </label>
+        <label>
+          强度
+          <select
+            value={strength}
+            disabled={!family || tiers.length === 0}
+            onChange={(e) => setCfg({ model: compose(family, e.target.value) })}
+          >
+            <option value="">{family && tiers.length === 0 ? '无档位' : '族默认'}</option>
+            {tiers.map((t) => <option key={t} value={t}>{t}</option>)}
+          </select>
+        </label>
+      </>
+    );
+  }
+  if (flatModels.length === 0) return null;
+  return (
+    <label>
+      模型
+      <select value={model} onChange={(e) => setCfg({ model: e.target.value || undefined })}>
+        <option value="">默认</option>
+        {flatModels.map((m) => <option key={m.value} value={m.value}>{m.name}</option>)}
+      </select>
+    </label>
+  );
+}
+
 function DevinSessionConfig(props: { cfg: Record<string, unknown>; setCfg: (p: Record<string, unknown>) => void }) {
   const { cfg, setCfg } = props;
   const [catalog, setCatalog] = useState<CatalogEntry[]>([]);
@@ -234,6 +287,9 @@ export function NodeInspector(props: {
             <div className="warn">未绑定具体会话 — agent 用配对码接入后自动绑定</div>
           )}
           {String(cfg.vendor ?? '') === 'devin' ? <DevinSessionConfig cfg={cfg} setCfg={setCfg} /> : null}
+          {['codex', 'dsh', 'antigravity'].includes(String(cfg.vendor ?? '')) ? (
+            <CliModelConfig vendor={String(cfg.vendor ?? '')} cfg={cfg} setCfg={setCfg} />
+          ) : null}
           <SessionControls node={node} run={run} outgoingTriggers={props.outgoingTriggers ?? []} />
         </>
       ) : null}

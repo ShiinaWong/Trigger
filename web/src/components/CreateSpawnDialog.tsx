@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Vendor } from '../types';
 
+import { AGY_MATRIX } from '../agyModels';
 // Panel-spawned session dialog: pick vendor / workspace / model, write the
 // prompt — the panel creates a real session in that agent with the trigger
 // protocol baked in. No need to open the vendor's desktop app at all.
@@ -34,18 +35,6 @@ const VENDOR_LABEL: Record<string, string> = {
   codex: 'Codex',
   antigravity: 'Antigravity',
   dsh: 'dsh',
-};
-
-// antigravity models are two-dimensional: family × strength, composed into
-// `<family>-<strength>` for the agentapi control plane. tier availability is
-// probe-verified per family (0.2.1); flash_lite is a flat alias with no tiers.
-const AGY_MATRIX: Record<string, string[]> = {
-  'gemini-4-hydrogen': ['low', 'medium', 'high'],
-  'gemini-4-neon': ['low', 'medium', 'high', 'xhigh'],
-  'gemini-4-carbon': ['low', 'medium', 'high'],
-  'claude-opus-5-5': ['low', 'medium', 'high', 'max'],
-  'claude-sonnet-5-5': ['low', 'medium', 'high'],
-  'flash_lite': [],
 };
 
 export function CreateSpawnDialog(props: {
