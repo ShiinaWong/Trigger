@@ -403,7 +403,20 @@ export class FlowEngine extends EventEmitter {
         upstreamBlock = `\n\n【上游节点通过箭头传递给本节点的产出——这是本次执行最重要的输入/反馈依据，请先认真阅读再行动】\n${parts.join('\n\n')}`;
       }
     }
-    const fullPrompt = preamble + bodyPrompt + upstreamBlock;
+    // 启动传输模式（relayAtStart）：开始节点的活通常已经在会话里干完了，
+    // 用户点运行要的是把既有产出传给下游，不是让 agent 重新做一遍。
+    // 把任务正文替换为传输指令——agent 只做一次廉价的整理转发回合。
+    const relayAtStart = Boolean((node.config as Record<string, unknown> | undefined)?.relayAtStart)
+      && node.start === true && visit === 1 && !upstreamBlock;
+    const relayInstruction = [
+      '',
+      '',
+      '【传输模式——不要执行新任务】你在本会话之前的回合里已经完成了这项工作。不要重新执行、不要调用工具干新活。直接把已完成的关键产出/结论整理成完整回复输出（这是下游节点的唯一输入，写全，别省略），然后按下方要求输出触发标记。',
+    ].join('\n');
+    const relayBlock = relayAtStart ? relayInstruction : '';
+    const fullPrompt = relayAtStart
+      ? preamble + relayBlock
+      : preamble + bodyPrompt + upstreamBlock;
 
     const adapter = (adapters as Record<string, (typeof adapters)[keyof typeof adapters]>)[node.adapter as AdapterKind] as (typeof adapters)[keyof typeof adapters] | undefined;
     let output = '';

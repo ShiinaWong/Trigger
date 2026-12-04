@@ -299,6 +299,15 @@ export function NodeInspector(props: {
               <option value="replay">复读上轮输出 — 零 token，原样重放（含触发标记）</option>
             </select>
           </label>
+          {node.start ? (
+            <label>
+              启动时
+              <select value={cfg.relayAtStart ? 'relay' : 'work'} onChange={(e) => setCfg({ relayAtStart: e.target.value === 'relay' ? true : undefined })}>
+                <option value="work">正常执行任务（默认）</option>
+                <option value="relay">传输已有产出 — 不重做，agent 只整理上文成果传给下游</option>
+              </select>
+            </label>
+          ) : null}
           <SessionControls node={node} run={run} outgoingTriggers={props.outgoingTriggers ?? []} />
         </>
       ) : null}
