@@ -135,6 +135,20 @@ export class FlowEngine extends EventEmitter {
   private runs = new Map<string, RunEntry>();
   readonly inbox = new InboxBridge();
 
+  /** user-action audit trail — manual completions and similar panel-side
+   * interventions must be visible in the run event log, otherwise the event
+   * stream reads as if the node completed itself (postmortem 2026-12-04:
+   * "脱钩" confusion was invisible until transcript forensics) */
+  audit(nodeId: string, message: string): void {
+    for (const r of this.runs.values()) {
+      const nr = r.state.nodes[nodeId];
+      if (!nr) continue;
+      const node = r.graph.nodes.find((n) => n.id === nodeId);
+      this.log(r.state, 'node-start', nodeId, undefined, `「${node?.label ?? nodeId}」${message}`);
+      this.emitUpdate(r.state);
+    }
+  }
+
   /** live tail of a node in any active run — manual-completion backfill source */
   latestTail(nodeId: string): string {
     for (const r of this.runs.values()) {
@@ -1062,6 +1076,7 @@ ${footer2}`, effort);
                   this.emitUpdate(state);
                 },
                 shouldAbort: () => abort.signal.aborted || state.status !== 'running',
+                obsoleteAfterInject: () => !this.inbox.hasPending(node.id),
               });
               if (!r.ok && !r.sessionId) {
                 return `antigravity 驱动失败：${r.error ?? '未知'}`;

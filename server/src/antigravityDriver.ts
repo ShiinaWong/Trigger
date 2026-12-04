@@ -121,6 +121,11 @@ export async function driveAntigravityTurn(opts: {
   workdir?: string;
   onTail?: (tail: string) => void;
   shouldAbort?: () => boolean;
+  /** checked ONLY in the post-injection poll loop — the completion rendezvous
+   * being gone (manual completion) makes further polling pointless. must not
+   * gate pre-injection phases: dispatch registration happens microseconds
+   * after this driver starts, so the check is meaningless before injection. */
+  obsoleteAfterInject?: () => boolean;
   timeoutMs?: number;
 }): Promise<AgyTurnResult> {
   if (!readRendezvous()) {
@@ -181,7 +186,7 @@ export async function driveAntigravityTurn(opts: {
   let seenRunning = false;
   const injectedAt = Date.now();
   while (Date.now() < deadline) {
-    if (opts.shouldAbort?.()) return { ok: false, text: lastText, sessionId: sid, error: 'aborted' };
+    if (opts.shouldAbort?.() || opts.obsoleteAfterInject?.()) return { ok: false, text: lastText, sessionId: sid, error: 'aborted' };
     await new Promise((r) => setTimeout(r, 1500));
     if (!existsSync(tp)) {
       if (Date.now() - lastActivity > stallMs) {

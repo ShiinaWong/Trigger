@@ -218,6 +218,7 @@ app.post('/api/nodes/:nodeId/complete', (req, res) => {
     if (!finalSummary) finalSummary = engine.latestTail(req.params.nodeId) ?? '';
   }
   const ok = engine.inbox.manualComplete(req.params.nodeId, { trigger, summary: finalSummary, output: finalSummary } as { trigger?: string; summary?: string });
+  engine.audit(req.params.nodeId, `手动标记完成并路由——${summary?.trim() ? `粘贴 ${summary.trim().length} 字符` : finalSummary ? `自动回填 ${finalSummary.length} 字符` : '无内容（空路由）'}${trigger ? `，触发 [[trigger:${trigger}]]` : ''}。agent 在厂商应用里仍会继续跑完当前回合`);
   res.json({ ok, backfilled: !summary?.trim() && Boolean(finalSummary) });
 });
 
