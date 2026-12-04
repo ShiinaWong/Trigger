@@ -168,7 +168,12 @@ export async function driveAntigravityTurn(opts: {
   const tp = transcriptPath(sid);
   let baselineBytes = 0;
   try {
-    baselineBytes = existsSync(tp) ? statSync(tp).size : 0;
+    // CHAR length not byte size — readFileSync('utf8') decodes multibyte
+    // Chinese into single utf16 units while statSync counts 3x the bytes;
+    // a byte-sized baseline overshoots end-of-string on Chinese transcripts
+    // and every slice comes out empty — the driver goes permanently blind
+    // on continuation sessions (postmortem 2026-12-05: eternal "running")
+    baselineBytes = existsSync(tp) ? readFileSync(tp, 'utf8').length : 0;
   } catch { /* race with creation — zero is safe */ }
 
   const deadline = Date.now() + timeoutMs;
