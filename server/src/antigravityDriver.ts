@@ -28,7 +28,7 @@ function projectIdForWorkdir(workdir: string | undefined): string | undefined {
         };
         for (const r of pj.projectResources?.resources ?? []) {
           if (!r.folderUri) continue;
-          const decoded = decodeURIComponent(r.folderUri.replace(/^file:\/\//, ''));
+          const decoded = decodeURIComponent(r.folderUri.replace(/^file:\/\//, '')).replace(/^\/(?=[a-zA-Z]:)/, '');
           if (norm(decoded) === want) return pj.id;
         }
       } catch { /* corrupt project file — skip */ }

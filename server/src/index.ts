@@ -383,7 +383,7 @@ app.get('/api/spawn/workspaces', async (req, res) => {
           const pj = JSON.parse(readFileSync(join(pdir, f), 'utf8')) as { projectResources?: { resources?: { folderUri?: string }[] } };
           for (const r of pj.projectResources?.resources ?? []) {
             if (!r.folderUri) continue;
-            const decoded = decodeURIComponent(r.folderUri.replace(/^file:\/\//, ''));
+            const decoded = decodeURIComponent(r.folderUri.replace(/^file:\/\//, '')).replace(/^\/(?=[a-zA-Z]:)/, '');
             if (!out.includes(decoded)) out.push(decoded);
           }
         } catch { /* skip */ }
