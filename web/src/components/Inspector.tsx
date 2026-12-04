@@ -270,14 +270,16 @@ export function NodeInspector(props: {
               <option value="dsh">dsh</option>
             </select>
           </label>
-          <label>
-            控制层
-            <select value={String(cfg.tier ?? 'mcp')} onChange={(e) => setCfg({ tier: e.target.value as ControlTier })}>
-              <option value="mcp">mcp — 会话通过 trigger 工具自驱动（推荐）</option>
-              <option value="headless">headless — 面板直接 spawn CLI（仅 codex/devin，全自动）</option>
-              <option value="clipboard">clipboard — 复制粘贴半自动 + 手动完成</option>
-            </select>
-          </label>
+          {String(cfg.vendor ?? '') !== 'antigravity' ? (
+            <label>
+              控制层
+              <select value={String(cfg.tier ?? 'mcp')} onChange={(e) => setCfg({ tier: e.target.value as ControlTier })}>
+                <option value="mcp">mcp — 会话通过 trigger 工具自驱动（推荐）</option>
+                <option value="headless">headless — 面板直接 spawn CLI（仅 codex/devin，全自动）</option>
+                <option value="clipboard">clipboard — 复制粘贴半自动 + 手动完成</option>
+              </select>
+            </label>
+          ) : null}
           {cfg.sessionId ? (
             <div className="session-binding-info">
               绑定会话：<code>{String(cfg.sessionId).slice(0, 18)}</code>
@@ -290,6 +292,13 @@ export function NodeInspector(props: {
           {['codex', 'dsh', 'antigravity'].includes(String(cfg.vendor ?? '')) ? (
             <CliModelConfig vendor={String(cfg.vendor ?? '')} cfg={cfg} setCfg={setCfg} />
           ) : null}
+          <label>
+            重复触发时
+            <select value={String(cfg.repeatMode ?? 'rerun')} onChange={(e) => setCfg({ repeatMode: e.target.value === 'rerun' ? undefined : e.target.value })}>
+              <option value="rerun">重新运行 agent（默认）</option>
+              <option value="replay">复读上轮输出 — 零 token，原样重放（含触发标记）</option>
+            </select>
+          </label>
           <SessionControls node={node} run={run} outgoingTriggers={props.outgoingTriggers ?? []} />
         </>
       ) : null}

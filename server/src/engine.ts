@@ -421,6 +421,15 @@ export class FlowEngine extends EventEmitter {
         };
         attempt(12, 8000);
       };
+      const priorOutput = nr.output;
+      const repeatMode = typeof bc.repeatMode === 'string' ? bc.repeatMode : 'rerun';
+      const replaying = visit >= 2 && repeatMode === 'replay' && priorOutput.trim().length > 0;
+      if (replaying) {
+        // 复读模式：重复触发零 token——原样重放上轮输出（含触发标记，自然路由）。
+        output = priorOutput;
+        this.log(state, 'node-start', node.id, undefined, `「${node.label}」复读模式——重放上轮输出 ${output.length} 字符，零 token 消耗`);
+        this.emitUpdate(state);
+      } else {
       try {
         if (binding.tier === 'headless') {
           const streamedTail = { value: '' };
@@ -1107,6 +1116,7 @@ ${footer2}`, effort);
       } catch (err) {
         scheduleRelease();
         failed = err instanceof Error ? err : new Error(String(err));
+      }
       }
     } else if (!adapter) {
       failed = new Error(`未知 adapter: ${node.adapter}`);
