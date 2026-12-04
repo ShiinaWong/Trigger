@@ -159,9 +159,15 @@ export function SessionControls(props: {
             产出/交接内容
             <textarea rows={3} value={manualSummary} onChange={(e) => setManualSummary(e.target.value)} placeholder="粘贴 agent 的输出，或手写交接摘要" />
           </label>
+          {props.run?.tail ? (
+            <button onClick={() => setManualSummary(props.run?.tail ?? '')}>⤵ 填入 agent 当前输出</button>
+          ) : null}
           <button className="primary" onClick={() => void completeManual()}>
             标记完成并路由
           </button>
+          <div className="kick-hint">
+            留空点击 = 自动回填 agent 当前的真实产出（antigravity 读转录）。注意：标记完成只结束面板等待——agent 在厂商应用里会把当前回合跑完，这是正常的。
+          </div>
         </div>
       ) : null}
     </div>

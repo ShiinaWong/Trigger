@@ -99,6 +99,21 @@ export interface AgyTurnResult {
  * first turn) when sessionId is empty, otherwise injects via send-message.
  * onTail fires with the latest planner text as steps land.
  */
+/** latest substantive planner text in the conversation — used by manual
+ * completion fallback: the user hits 标记完成并路由 mid-turn expecting the
+ * agent's real output-so-far to route downstream, not an empty shell. */
+export function readAgyLatestOutput(conversationId: string): string {
+  try {
+    const tp = transcriptPath(conversationId);
+    if (!existsSync(tp)) return '';
+    const steps = parseSteps(readFileSync(tp, 'utf8'));
+    const planners = steps.filter((s) => s.type === 'PLANNER_RESPONSE' && typeof s.content === 'string' && s.content.trim());
+    return planners.length > 0 ? planners[planners.length - 1]!.content! : '';
+  } catch {
+    return '';
+  }
+}
+
 export async function driveAntigravityTurn(opts: {
   sessionId?: string;
   prompt: string;
@@ -125,7 +140,7 @@ export async function driveAntigravityTurn(opts: {
         const st = conversationRunState(sid);
         const busy = st !== null && (/RUNNING/i.test(st.status) || st.notIdle !== 0);
         if (!busy) break;
-        if (Date.now() - busyWaitStart > timeoutMs / 2) {
+        if (Date.now() - busyWaitStart > Math.min(timeoutMs / 2, 20 * 60 * 1000)) {
           return { ok: false, text: '', sessionId: sid, error: '会话仍在执行上一回合且等待超时——上回合工作量太大，建议换新会话或加大 timeoutMs' };
         }
         if (opts.shouldAbort?.()) return { ok: false, text: '', sessionId: sid, error: 'aborted' };

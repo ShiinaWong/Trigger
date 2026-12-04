@@ -135,6 +135,15 @@ export class FlowEngine extends EventEmitter {
   private runs = new Map<string, RunEntry>();
   readonly inbox = new InboxBridge();
 
+  /** live tail of a node in any active run — manual-completion backfill source */
+  latestTail(nodeId: string): string {
+    for (const r of this.runs.values()) {
+      const nr = r.state.nodes[nodeId];
+      if (nr?.tail) return nr.tail;
+    }
+    return '';
+  }
+
   getRun(id: string): RunState | undefined {
     return this.runs.get(id)?.state;
   }

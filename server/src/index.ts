@@ -32,6 +32,7 @@ import { getDefaultDevinAcp } from './acpClient.js';
 import type { Graph, RunState, Vendor } from './types.js';
 import { buildTriggerPreamble } from './triggers.js';
 import { ensureAntigravityBridgePlugin } from './antigravityPluginInstall.js';
+import { readAgyLatestOutput } from './antigravityDriver.js';
 
 const PORT = Number(process.env.TRIGGER_PORT ?? 4319);
 const app = express();
@@ -204,8 +205,20 @@ app.get('/api/nodes/:nodeId/inbox', (req, res) => {
 // manual completion — universal fallback (clipboard tier, or stuck sessions)
 app.post('/api/nodes/:nodeId/complete', (req, res) => {
   const { trigger, summary } = req.body as { trigger?: string; summary?: string };
-  const ok = engine.inbox.manualComplete(req.params.nodeId, { trigger, summary });
-  res.json({ ok });
+  // empty-paste guard: clicking 标记完成并路由 with a blank box must not route
+  // thin air — backfill the agent's real output-so-far. antigravity reads the
+  // live transcript; other vendors fall back to the run tail if one is live.
+  let finalSummary = summary?.trim() ? summary : '';
+  if (!finalSummary) {
+    const graph = loadGraphs().flatMap((g) => g.nodes).find((n) => n.id === req.params.nodeId);
+    const cfg = (graph?.config ?? {}) as Record<string, unknown>;
+    if (cfg.vendor === 'antigravity' && typeof cfg.sessionId === 'string') {
+      finalSummary = readAgyLatestOutput(cfg.sessionId);
+    }
+    if (!finalSummary) finalSummary = engine.latestTail(req.params.nodeId) ?? '';
+  }
+  const ok = engine.inbox.manualComplete(req.params.nodeId, { trigger, summary: finalSummary, output: finalSummary } as { trigger?: string; summary?: string });
+  res.json({ ok, backfilled: !summary?.trim() && Boolean(finalSummary) });
 });
 
 // ---------- panel-spawned sessions ----------
