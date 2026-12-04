@@ -8,6 +8,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { homedir } from 'node:os';
+import { DatabaseSync } from 'node:sqlite';
 import { agyNewConversation, agySendMessage, readRendezvous } from './antigravityBridge.js';
 
 // projects are antigravity's workspace unit — ~/.gemini/config/projects/<id>.json
@@ -35,6 +36,30 @@ function projectIdForWorkdir(workdir: string | undefined): string | undefined {
     }
   } catch { /* no projects dir — fine */ }
   return undefined;
+}
+
+// authoritative turn state: conversation_summaries.db is the same index the
+// IDE itself reads — CASCADE_RUN_STATUS_IDLE / not_fully_idle=0 means the
+// cascade truly stopped. transcript shape guessing misfires on mid-turn
+// planner breaths (agent replies with the marker, then keeps calling tools —
+// probe-verified 2026-12-04: 17s gap, 7 more tool calls after "final" text).
+function conversationRunState(conversationId: string): { status: string; notIdle: number } | null {
+  try {
+    const dbPath = join(homedir(), '.gemini', 'antigravity', 'conversation_summaries.db');
+    if (!existsSync(dbPath)) return null;
+    const db = new DatabaseSync(dbPath, { readOnly: true } as ConstructorParameters<typeof DatabaseSync>[1]);
+    try {
+      const row = db.prepare('SELECT status, not_fully_idle AS notIdle FROM conversation_summaries WHERE conversation_id = ?').get(conversationId) as
+        | { status?: string; notIdle?: number }
+        | undefined;
+      if (!row) return null;
+      return { status: String(row.status ?? ''), notIdle: Number(row.notIdle ?? 0) };
+    } finally {
+      db.close();
+    }
+  } catch {
+    return null;
+  }
 }
 
 function transcriptPath(conversationId: string): string {
@@ -153,10 +178,21 @@ export async function driveAntigravityTurn(opts: {
       ? newest.content
       : `⚙ ${newest.type ?? 'step'} ${newest.status ?? ''} — ${(newest.content ?? '').split('\n').filter((l) => l.trim()).slice(-2).join(' · ')}`.slice(0, 400);
     opts.onTail?.(narration || lastText);
-    if (newest.type === 'PLANNER_RESPONSE' && newest.status === 'DONE' && typeof newest.content === 'string' && newest.content) {
+    // completion: the cascade's own run status is the only truthful turn-end
+    // signal. planner-shaped transcript guesses misfire on mid-turn breaths.
+    // guards: turn must have produced post-baseline content, and IDLE must
+    // hold across two polls (db writes can flap during turn transitions).
+    const runState = conversationRunState(sid);
+    const authoritativeIdle = runState !== null
+      && !/RUNNING/i.test(runState.status)
+      && runState.notIdle === 0;
+    const transcriptComplete = newest.type === 'PLANNER_RESPONSE' && newest.status === 'DONE' && typeof newest.content === 'string' && newest.content;
+    const turnProducedContent = planners.length > 0;
+    if ((runState === null ? transcriptComplete : authoritativeIdle && turnProducedContent)) {
       stablePolls += 1;
       if (stablePolls >= 2) {
-        return { ok: true, text: newest.content, sessionId: sid };
+        const finalText = planners.length > 0 ? planners[planners.length - 1]!.content! : lastText;
+        return { ok: true, text: finalText, sessionId: sid };
       }
     } else {
       stablePolls = 0;

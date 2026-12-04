@@ -293,9 +293,9 @@ export const NightTerminal: React.FC<{
   shakeX?: number;               // 落地轻震（S1-1 Ctrl+V）
 }> = ({ x, y, w, h, vendor, lines, blur = 0, opacity = 1, scale = 1, z = 0, flash = 0, selectedLine = -1, shakeX = 0 }) => {
   const vcolor = C.vendor[vendor] || C.ash;
-  const allLines: string[] = [];
-  for (let i = 0; i < 60; i++) allLines.push(NIGHT_POOL[i % NIGHT_POOL.length]);
-  const visible = allLines.slice(Math.max(0, lines - 8), Math.max(1, lines));
+  const count = Math.min(8, Math.max(1, lines));
+  const startIdx = Math.max(0, lines - count);
+  const visible = Array.from({ length: count }, (_, idx) => NIGHT_POOL[(startIdx + idx) % NIGHT_POOL.length]);
   return (
     <div style={{
       position: 'absolute', left: x - w / 2 + shakeX, top: y - h / 2, width: w, height: h,

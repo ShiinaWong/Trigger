@@ -34,10 +34,21 @@ const HudLayer: React.FC = () => {
     extrapolateLeft: 'clamp', extrapolateRight: 'clamp',
   });
   // S8 静音段 HUD 淡到 15%（0.4 * 0.375 = 0.15）
-  const dim = interpolate(f, [5880, 5900, 6120, 6180], [1, 0.375, 0.375, 1], {
+  const s8Dim = interpolate(f, [5880, 5900, 6120, 6180], [1, 0.375, 0.375, 1], {
     extrapolateLeft: 'clamp', extrapolateRight: 'clamp',
   });
-  return <Hud lightMix={lightMix} opacity={0.4 * dim} />;
+  // S5-1 与 S6 完整 UI 工具栏/侧栏在屏期间，自动淡隐常驻 HUD 避免与顶栏/底栏文字重叠
+  const uiChromeHideS5 = interpolate(f, [3232, 3246, 3468, 3482], [1, 0, 0, 1], {
+    extrapolateLeft: 'clamp', extrapolateRight: 'clamp',
+  });
+  const uiChromeHideS6a = interpolate(f, [3832, 3846, 4410, 4435], [1, 0, 0, 1], {
+    extrapolateLeft: 'clamp', extrapolateRight: 'clamp',
+  });
+  const uiChromeHideS6b = interpolate(f, [4705, 4725, 4910, 4925], [1, 0, 0, 1], {
+    extrapolateLeft: 'clamp', extrapolateRight: 'clamp',
+  });
+  const uiFade = Math.min(uiChromeHideS5, uiChromeHideS6a, uiChromeHideS6b);
+  return <Hud lightMix={lightMix} opacity={0.4 * s8Dim * uiFade} />;
 };
 
 const Promo: React.FC<PromoProps> = ({ audioFile }) => {

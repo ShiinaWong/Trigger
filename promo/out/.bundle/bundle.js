@@ -746,9 +746,9 @@ const NIGHT_POOL = [
 ];
 const NightTerminal = ({ x, y, w, h, vendor, lines, blur = 0, opacity = 1, scale = 1, z = 0, flash = 0, selectedLine = -1, shakeX = 0 }) => {
   const vcolor = C.vendor[vendor] || C.ash;
-  const allLines = [];
-  for (let i = 0; i < 60; i++) allLines.push(NIGHT_POOL[i % NIGHT_POOL.length]);
-  const visible = allLines.slice(Math.max(0, lines - 8), Math.max(1, lines));
+  const count = Math.min(8, Math.max(1, lines));
+  const startIdx = Math.max(0, lines - count);
+  const visible = Array.from({ length: count }, (_, idx) => NIGHT_POOL[(startIdx + idx) % NIGHT_POOL.length]);
   return /* @__PURE__ */ (0,jsx_runtime.jsxs)("div", { style: {
     position: "absolute",
     left: x - w / 2 + shakeX,
@@ -1126,13 +1126,13 @@ function buildPresses() {
 }
 const PRESSES = buildPresses();
 const NOTES = [
-  { x: 240, y: 260, text: "B \u5728\u7B49 A", r: -5, at: 965 },
-  { x: 1420, y: 245, text: "C \u8FD8\u6CA1\u56DE", r: 4, at: 995 },
-  { x: 225, y: 720, text: "\u8FD9\u7248\u662F\u7B2C\u51E0\u8F6E\u6765\u7740\uFF1F", r: -3, at: 1030 },
-  { x: 1435, y: 800, text: "\u8C01\u5728\u7B49\u8C01\uFF1F\uFF1F", r: 6, at: 1065 },
-  { x: 900, y: 245, text: "\u7A3F\u5B50\u53C8\u6DF7\u4E86", r: -5, at: 1100 },
-  { x: 920, y: 855, text: "\u5148\u53D1\u7ED9\u8C01\u6765\u7740", r: 3, at: 1135 },
-  { x: 540, y: 880, text: "\u7B2C 5 \u7248\uFF1F\uFF1F", r: -4, at: 1165 }
+  { x: 195, y: 220, text: "B \u5728\u7B49 A", r: -5, at: 965 },
+  { x: 1455, y: 225, text: "C \u8FD8\u6CA1\u56DE", r: 4, at: 995 },
+  { x: 215, y: 745, text: "\u8FD9\u7248\u662F\u7B2C\u51E0\u8F6E\u6765\u7740\uFF1F", r: -3, at: 1030 },
+  { x: 1455, y: 815, text: "\u8C01\u5728\u7B49\u8C01\uFF1F\uFF1F", r: 6, at: 1065 },
+  { x: 870, y: 215, text: "\u7A3F\u5B50\u53C8\u6DF7\u4E86", r: -5, at: 1100 },
+  { x: 875, y: 865, text: "\u5148\u53D1\u7ED9\u8C01\u6765\u7740", r: 3, at: 1135 },
+  { x: 520, y: 890, text: "\u7B2C 5 \u7248\uFF1F\uFF1F", r: -4, at: 1165 }
 ];
 const S1 = () => {
   const f = (0,esm.useCurrentFrame)();
@@ -4181,11 +4181,24 @@ const HudLayer = () => {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp"
   });
-  const dim = (0,esm.interpolate)(f, [5880, 5900, 6120, 6180], [1, 0.375, 0.375, 1], {
+  const s8Dim = (0,esm.interpolate)(f, [5880, 5900, 6120, 6180], [1, 0.375, 0.375, 1], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp"
   });
-  return /* @__PURE__ */ (0,jsx_runtime.jsx)(Hud, { lightMix, opacity: 0.4 * dim });
+  const uiChromeHideS5 = (0,esm.interpolate)(f, [3232, 3246, 3468, 3482], [1, 0, 0, 1], {
+    extrapolateLeft: "clamp",
+    extrapolateRight: "clamp"
+  });
+  const uiChromeHideS6a = (0,esm.interpolate)(f, [3832, 3846, 4410, 4435], [1, 0, 0, 1], {
+    extrapolateLeft: "clamp",
+    extrapolateRight: "clamp"
+  });
+  const uiChromeHideS6b = (0,esm.interpolate)(f, [4705, 4725, 4910, 4925], [1, 0, 0, 1], {
+    extrapolateLeft: "clamp",
+    extrapolateRight: "clamp"
+  });
+  const uiFade = Math.min(uiChromeHideS5, uiChromeHideS6a, uiChromeHideS6b);
+  return /* @__PURE__ */ (0,jsx_runtime.jsx)(Hud, { lightMix, opacity: 0.4 * s8Dim * uiFade });
 };
 const Promo = ({ audioFile }) => {
   useFonts();
@@ -46433,7 +46446,7 @@ addSequenceStackTraces(Folder);
 /******/ 	
 /******/ 	/* webpack/runtime/getFullHash */
 /******/ 	(() => {
-/******/ 		__webpack_require__.h = () => ("7153d00f5611b18a")
+/******/ 		__webpack_require__.h = () => ("a1329873ca4e932e")
 /******/ 	})();
 /******/ 	
 /******/ 	/* webpack/runtime/global */
