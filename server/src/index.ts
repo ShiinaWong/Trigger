@@ -570,9 +570,9 @@ app.get('/api/examples', (_req, res) => {
   res.json(out);
 });
 
-server.listen(PORT, () => {
+server.listen(PORT, '127.0.0.1', () => {
   ensureAntigravityBridgePlugin();
-  console.log(`[trigger] server listening on http://localhost:${PORT}`);
+  console.log(`[trigger] server listening on http://127.0.0.1:${PORT} (loopback-only — no firewall prompt, not LAN-exposed)`);
   // reaper: devin.exe acp children do NOT die with their parent on Windows.
   // every past panel crash/restart leaks one — and each zombie holds its
   // sessions' cross-process locks forever (the "must close panel to open in
