@@ -116,6 +116,22 @@ export async function driveAntigravityTurn(opts: {
   let sid = opts.sessionId ?? '';
   try {
     if (sid) {
+      // busy-guard: injecting into a running turn severs it mid-stream
+      // ("The stream was interrupted" — probe-verified 2026-12-04) and the
+      // severed turn's output then poisons OUR baseline attribution. turns
+      // serialize per conversation: wait for the cascade to go idle first.
+      const busyWaitStart = Date.now();
+      for (;;) {
+        const st = conversationRunState(sid);
+        const busy = st !== null && (/RUNNING/i.test(st.status) || st.notIdle !== 0);
+        if (!busy) break;
+        if (Date.now() - busyWaitStart > timeoutMs / 2) {
+          return { ok: false, text: '', sessionId: sid, error: '会话仍在执行上一回合且等待超时——上回合工作量太大，建议换新会话或加大 timeoutMs' };
+        }
+        if (opts.shouldAbort?.()) return { ok: false, text: '', sessionId: sid, error: 'aborted' };
+        opts.onTail?.('⏳ 会话仍在执行上一回合——等待其完工后再注入（回合按会话串行）…');
+        await new Promise((r) => setTimeout(r, 3000));
+      }
       await agySendMessage(sid, opts.prompt);
     } else {
       const created = (await agyNewConversation(opts.prompt, { model: opts.model, projectId: projectIdForWorkdir(opts.workdir) })) as {
@@ -185,12 +201,20 @@ export async function driveAntigravityTurn(opts: {
     // guards: turn must have produced post-baseline content, and IDLE must
     // hold across two polls (db writes can flap during turn transitions).
     const runState = conversationRunState(sid);
+    if (runState !== null && (/RUNNING/i.test(runState.status) || runState.notIdle !== 0)) seenRunning = true;
     const authoritativeIdle = runState !== null
       && !/RUNNING/i.test(runState.status)
       && runState.notIdle === 0;
-    const transcriptComplete = newest.type === 'PLANNER_RESPONSE' && newest.status === 'DONE' && typeof newest.content === 'string' && newest.content;
+    // flip-latency race guard: IDLE only counts once the turn has been seen
+    // RUNNING at least once — otherwise a fast turn with early planner text
+    // completes falsely before the db flips. escape hatch: if the db never
+    // shows RUNNING within 45s of injection (ultra-fast or uninstrumented
+    // turn), trust idle+content anyway.
+    const idleIsTruthful = runState === null
+      ? newest.type === 'PLANNER_RESPONSE' && newest.status === 'DONE' && typeof newest.content === 'string' && !!newest.content
+      : authoritativeIdle && (seenRunning || Date.now() - injectedAt > 45000);
     const turnProducedContent = planners.length > 0;
-    if ((runState === null ? transcriptComplete : authoritativeIdle && turnProducedContent)) {
+    if (idleIsTruthful && turnProducedContent) {
       stablePolls += 1;
       if (stablePolls >= 2) {
         const finalText = planners.length > 0 ? planners[planners.length - 1]!.content! : lastText;
