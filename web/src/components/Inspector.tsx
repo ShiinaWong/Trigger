@@ -302,9 +302,16 @@ export function NodeInspector(props: {
           {node.start ? (
             <label>
               启动时
-              <select value={cfg.relayAtStart ? 'relay' : 'work'} onChange={(e) => setCfg({ relayAtStart: e.target.value === 'relay' ? true : undefined })}>
+              <select
+                value={cfg.grabAtStart ? 'grab' : cfg.relayAtStart ? 'relay' : 'work'}
+                onChange={(e) => setCfg({
+                  relayAtStart: e.target.value === 'relay' ? true : undefined,
+                  grabAtStart: e.target.value === 'grab' ? true : undefined,
+                })}
+              >
                 <option value="work">正常执行任务（默认）</option>
-                <option value="relay">传输已有产出 — 不重做，agent 只整理上文成果传给下游</option>
+                <option value="relay">传输已有产出 — agent 花少量 token 整理上文成果</option>
+                <option value="grab">直抓上轮产出 — 零 token，不惊动 agent，面板直接读转录</option>
               </select>
             </label>
           ) : null}

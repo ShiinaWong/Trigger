@@ -39,7 +39,7 @@ import { InboxBridge } from './inbox.js';
 import { injectIntoDevinSession, releaseDevinSession, spawnVendorSession } from './spawn.js';
 import { getCodexAppServer, releaseCodexWriters } from './codexAppServer.js';
 import { getDshAcp } from './dshAcpClient.js';
-import { driveAntigravityTurn } from './antigravityDriver.js';
+import { driveAntigravityTurn, readAgyLatestOutput } from './antigravityDriver.js';
 import { dshVendor } from './vendors/dsh.js';
 
 async function resolveDshSessionCwd(sessionId: string): Promise<string | undefined> {
@@ -460,10 +460,20 @@ export class FlowEngine extends EventEmitter {
       const priorOutput = nr.output;
       const repeatMode = typeof bc.repeatMode === 'string' ? bc.repeatMode : 'rerun';
       const replaying = visit >= 2 && repeatMode === 'replay' && priorOutput.trim().length > 0;
+      // 直抓模式（grabAtStart）：连整理回合的 token 都不花——面板直接读
+      // 会话转录里上一轮的真实产出当本节点输出，agent 完全不被惊动。
+      // 触发标记自然解析（上一轮输出里带什么就路由什么）。
+      const grabbing = Boolean(bc.grabAtStart) && node.start === true && visit === 1
+        && binding.vendor === 'antigravity' && typeof binding.sessionId === 'string' && binding.sessionId;
+      const grabbed = grabbing ? readAgyLatestOutput(binding.sessionId as string) : '';
       if (replaying) {
         // 复读模式：重复触发零 token——原样重放上轮输出（含触发标记，自然路由）。
         output = priorOutput;
         this.log(state, 'node-start', node.id, undefined, `「${node.label}」复读模式——重放上轮输出 ${output.length} 字符，零 token 消耗`);
+        this.emitUpdate(state);
+      } else if (grabbed) {
+        output = grabbed;
+        this.log(state, 'node-start', node.id, undefined, `「${node.label}」直抓模式——读取会话上轮产出 ${output.length} 字符，零 token，agent 未运行`);
         this.emitUpdate(state);
       } else {
       try {
