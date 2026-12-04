@@ -150,7 +150,20 @@ export class InboxBridge extends EventEmitter {
    * hold the response open for a few seconds — the chained task almost always
    * arrives within that window, so the done-response itself carries the next
    * task and the session chains through the flow with zero agent initiative. */
+  // protocol-driven nodes (antigravity bridge / codex protocol / dsh acp) are
+  // completed exclusively by the engine's own driver — an MCP trigger_done
+  // report mid-turn is ALWAYS a jump-the-gun misfire (probe-verified: agents
+  // with legacy MCP context call trigger_done right after starting, resolving
+  // the node EMPTY while the real turn is still running). reject with an
+  // instructive error so the agent learns to stop calling.
+  private protocolDrivenNodes = new Set<string>();
+  markProtocolDriven(nodeId: string): void { this.protocolDrivenNodes.add(nodeId); }
+  unmarkProtocolDriven(nodeId: string): void { this.protocolDrivenNodes.delete(nodeId); }
+
   async done(nodeId: string, report: DoneReport, graceMs = 8000): Promise<{ status: 'next-task'; task: InboxTask } | { status: 'idle' }> {
+    if (this.protocolDrivenNodes.has(nodeId)) {
+      throw new Error('本轮由面板协议直接驱动，严禁调用 trigger_done——继续完成你的任务，面板会自动检测回合结束。(trigger_done rejected: protocol-driven turn)');
+    }
     const p = this.pending.get(nodeId);
     if (p) {
       clearTimeout(p.timeout);

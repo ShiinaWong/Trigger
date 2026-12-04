@@ -1074,6 +1074,7 @@ ${footer2}`, effort);
               return true;
             };
             if (binding.vendor === 'antigravity') {
+              this.inbox.markProtocolDriven(node.id);
               void tryDriveAntigravity().then((drove) => {
                 if (drove === true) return;
                 const msg = typeof drove === 'string' ? drove : 'antigravity bridge 不可用';
@@ -1103,7 +1104,12 @@ ${footer2}`, effort);
 
           }
 
-          const report = await this.inbox.dispatch(node.id, state.id, fullPrompt, timeoutMs);
+          let report: Awaited<ReturnType<typeof this.inbox.dispatch>>;
+          try {
+            report = await this.inbox.dispatch(node.id, state.id, fullPrompt, timeoutMs);
+          } finally {
+            this.inbox.unmarkProtocolDriven(node.id);
+          }
           scheduleRelease();
           output = report.output ?? report.summary ?? '';
           // multi-trigger fan-out: agent may name several edges comma-separated
