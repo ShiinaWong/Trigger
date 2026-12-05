@@ -451,6 +451,7 @@ export class FlowEngine extends EventEmitter {
     const adapter = (adapters as Record<string, (typeof adapters)[keyof typeof adapters]>)[node.adapter as AdapterKind] as (typeof adapters)[keyof typeof adapters] | undefined;
     let output = '';
     let failed: Error | null = null;
+    const reportTriggers: string[] = [];
 
     if (node.adapter === 'session') {
       // ---- session-bound node: drive a real agent session ----
@@ -1192,7 +1193,7 @@ ${footer2}`, effort);
           // multi-trigger fan-out: agent may name several edges comma-separated
           // (AI-chosen conditional branching — fire every matching arrow)
           for (const t of String(report.trigger ?? '').split(',').map((x) => x.trim()).filter(Boolean)) {
-            if (!nr.triggers.includes(t)) nr.triggers.push(t);
+            if (!reportTriggers.includes(t)) reportTriggers.push(t);
           }
           nr.tail = output.slice(-1500);
         }
@@ -1235,10 +1236,17 @@ ${footer2}`, effort);
       }
     }
 
-    // final sweep over complete output (catches tokens split across chunks)
-    for (const t of parseTriggers(output + '\n' + nr.tail)) {
-      if (!nr.triggers.includes(t)) nr.triggers.push(t);
-    }
+    // authoritative trigger determination: ONLY markers end-anchored in the
+    // final output (last non-empty lines) count for routing — the protocol is
+    // "最后一行单独输出". stream-latched triggers were display-only: agents
+    // mid-turn write things like "要不要 break 呢 [[trigger:break]]" or quote
+    // the instruction itself, and naive latching converts those walk-backs
+    // into phantom routing decisions (postmortem 2026-12-05: reviewer node's
+    // final output said only done, yet a mid-turn break mention killed the
+    // loop on iteration ONE). MCP-report triggers (intentional tool param)
+    // survive; everything else derives strictly from the final text.
+    const endLines = output.split(String.fromCharCode(10)).map((l) => l.trim()).filter(Boolean).slice(-3).join(String.fromCharCode(10));
+    nr.triggers = [...new Set([...reportTriggers, ...parseTriggers(endLines)])];
 
     nr.endedAt = Date.now();
 
