@@ -2,10 +2,10 @@ import React from 'react';
 import { interpolate, useCurrentFrame, spring } from 'remotion';
 import { C, EASE_OUT, FONT, TYPE, SPRING_POP, SPRING_SOFT } from '../tokens';
 import { CanvasBg } from '../components/CanvasBg';
-import { Ribbon, makeBezier } from '../components/Ribbon';
+import { Ribbon, Comet, makeBezier } from '../components/Ribbon';
 import { InkBleed, TrackIn } from '../components/text';
 
-// S10 · 快速开始＋Roadmap＋终版 Logo（v2：antigravity 已接入完成，绝对 f6600–7200 → 局部 0–600）
+// S10 · 快速开始＋Roadmap＋终版 Logo（v2.1：S10-1 结果停留延长至 1.87s + S10-3 回收光带提亮 0.85 并叠 12 彗星）
 const A = (abs: number) => abs - 6600;
 
 const STEPS = [
@@ -24,24 +24,23 @@ const ROAD = [
 export const S10: React.FC = () => {
   const f = useCurrentFrame();
 
-  // ---------------- S10-1 三步上手 ----------------
+  // ---------------- S10-1 三步上手（紧凑入场，测试结果在 f6728..6840 停留整整 1.87 秒！） ----------------
   const ph1 = f < A(6840);
-  const stepIn = (i: number) => spring({ frame: f - i * 30, fps: 60, config: SPRING_SOFT, durationInFrames: 36 });
-  const typedLen = Math.max(0, Math.floor((f - A(6720)) / 2));
+  const stepIn = (i: number) => spring({ frame: f - i * 18, fps: 60, config: SPRING_SOFT, durationInFrames: 30 });
+  const typedLen = Math.max(0, Math.floor((f - A(6660)) / 1.5));
   const cmd = 'node e2e-verify.mjs';
-  const dotsLit = Math.max(0, Math.floor((f - A(6774)) / 3));
-  const verifyDone = f >= A(6820);
+  const dotsLit = Math.max(0, Math.floor((f - A(6694)) / 2));
+  const verifyDone = f >= A(6726);
 
   // ---------------- S10-2 Roadmap ----------------
   const ph2 = f >= A(6840) && f < A(7020);
-  const roadP = interpolate(f - A(6840), [0, 30], [0, 1], { easing: EASE_OUT, extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
-  const roadNodeIn = (i: number) => spring({ frame: f - A(6840) - 10 - i * 30, fps: 60, config: SPRING_POP, durationInFrames: 26 });
+  const roadP = interpolate(f - A(6840), [0, 28], [0, 1], { easing: EASE_OUT, extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
+  const roadNodeIn = (i: number) => spring({ frame: f - A(6840) - 8 - i * 26, fps: 60, config: SPRING_POP, durationInFrames: 24 });
   const ph2out = interpolate(f, [A(7000), A(7020)], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
 
-  // ---------------- S10-3 终版 Logo ----------------
+  // ---------------- S10-3 终版 Logo（12 条高可见度光带 0.85 + 12 彗星向中心汇流） ----------------
   const ph3 = f >= A(7020);
-  const converge = interpolate(f, [A(7020), A(7050)], [0, 1], { easing: EASE_OUT, extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
-  // 下划线位于 y=558，与 Trigger (top:300, fontSize:176, lineHeight:1.05) 下行部留出宽裕间距
+  const converge = interpolate(f, [A(7020), A(7052)], [0, 1], { easing: EASE_OUT, extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
   const underline = makeBezier(670, 558, 1250, 558);
   const fadeOut = interpolate(f, [A(7180), A(7200)], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
 
@@ -67,14 +66,15 @@ export const S10: React.FC = () => {
               );
             })}
           </div>
-          {/* 终端胶囊（精确体现 15/15 = codex 8/8 + dsh 7/7，辅行体现 devin acp + antigravity sidecar） */}
-          {f >= A(6720) && (
+          {/* 终端胶囊（f6660 起打字，f6726 出绿灯结果并完整停留 1.87s） */}
+          {f >= A(6655) && (
             <div style={{
-              position: 'absolute', left: '50%', top: 675, transform: 'translateX(-50%)',
-              width: 820, background: '#221E1B', borderRadius: 6, padding: '18px 26px',
+              position: 'absolute', left: '50%', top: 665, transform: 'translateX(-50%)',
+              width: 840, background: '#221E1B', borderRadius: 6, padding: '20px 28px',
               boxShadow: '0 18px 44px rgba(42,31,18,0.2)',
+              opacity: interpolate(f - A(6655), [0, 10], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' }),
             }}>
-              <div style={{ fontFamily: FONT.mono, fontSize: 17, color: C.ivory }}>
+              <div style={{ fontFamily: FONT.mono, fontSize: 17.5, color: C.ivory }}>
                 <span style={{ color: C.ash }}>$ </span>
                 {cmd.slice(0, typedLen)}
                 {typedLen < cmd.length && (
@@ -83,23 +83,24 @@ export const S10: React.FC = () => {
               </div>
               {typedLen >= cmd.length && (
                 <>
-                  <div style={{ display: 'flex', gap: 7, marginTop: 14, alignItems: 'center' }}>
+                  <div style={{ display: 'flex', gap: 7, marginTop: 15, alignItems: 'center' }}>
                     {Array.from({ length: 15 }).map((_, i) => (
                       <span key={i} style={{
-                        width: 9, height: 9, borderRadius: 9999,
+                        width: 9.5, height: 9.5, borderRadius: 9999,
                         background: i < dotsLit ? C.celadon : 'rgba(250,247,241,0.15)',
+                        boxShadow: i < dotsLit ? '0 0 6px rgba(94,139,116,0.6)' : 'none',
                       }} />
                     ))}
                     {verifyDone && (
-                      <span style={{ fontFamily: FONT.mono, fontSize: 15, color: C.celadon, marginLeft: 14 }}>
+                      <span style={{ fontFamily: FONT.mono, fontSize: 15.5, fontWeight: 600, color: C.celadon, marginLeft: 14 }}>
                         codex 8/8 · dsh 7/7 · 15/15 ✓
                       </span>
                     )}
                   </div>
                   {verifyDone && (
                     <div style={{
-                      marginTop: 9, fontFamily: FONT.mono, fontSize: 13.5, color: 'rgba(250,247,241,0.68)',
-                      opacity: interpolate(f - A(6820), [0, 12], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' }),
+                      marginTop: 10, fontFamily: FONT.mono, fontSize: 14, color: 'rgba(250,247,241,0.78)',
+                      opacity: interpolate(f - A(6732), [0, 12], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' }),
                     }}>
                       <span style={{ color: C.trust }}>●</span> devin acp · antigravity sidecar (trigger-bridge) · ready ✓
                     </div>
@@ -111,7 +112,7 @@ export const S10: React.FC = () => {
         </div>
       )}
 
-      {/* ---------- S10-2 Roadmap（antigravity 已打勾完成） ---------- */}
+      {/* ---------- S10-2 Roadmap（四节点单行齐平） ---------- */}
       {ph2 && (
         <div style={{ position: 'absolute', inset: 0, opacity: 1 - ph2out, transform: `translateY(${-40 * ph2out}px)` }}>
           <div style={{ position: 'absolute', left: 160, top: 96, ...TYPE.KICKER, color: C.maple, display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -146,18 +147,23 @@ export const S10: React.FC = () => {
         </div>
       )}
 
-      {/* ---------- S10-3 终版 Logo（f7140..7180 完全静止供封面截帧） ---------- */}
+      {/* ---------- S10-3 终版 Logo（12 光带 0.85 起 + 12 彗星汇流） ---------- */}
       {ph3 && (
         <div style={{ position: 'absolute', inset: 0, opacity: 1 - fadeOut }}>
           <svg width={1920} height={1080} style={{ position: 'absolute', inset: 0 }}>
-            {/* 12 条全片光带残影回收 */}
             {converge < 1 && Array.from({ length: 12 }).map((_, i) => {
               const ang = (i / 12) * Math.PI * 2;
-              const sx = 960 + Math.cos(ang) * 1100;
-              const sy = 540 + Math.sin(ang) * 700;
-              const ex = 670 + (1250 - 670) * (i / 12);
+              const sx = 960 + Math.cos(ang) * 1080;
+              const sy = 540 + Math.sin(ang) * 680;
+              const ex = 670 + (1250 - 670) * (i / 11);
               const b = makeBezier(sx, sy, ex, 558);
-              return <Ribbon key={i} b={b} progress={converge} maxW={2.2} color={i % 4 === 3 ? 'celadon' : 'amber'} opacity={0.5 * (1 - converge)} />;
+              const isCel = i % 4 === 3;
+              return (
+                <g key={i}>
+                  <Ribbon b={b} progress={converge} maxW={2.8} color={isCel ? 'celadon' : 'amber'} opacity={0.85 * (1 - converge * 0.78)} />
+                  <Comet b={b} t={converge} size={4.2} tint={isCel ? 'celadon' : 'amber'} />
+                </g>
+              );
             })}
             <Ribbon b={underline} progress={interpolate(f - A(7050), [0, 24], [0, 1], { easing: EASE_OUT, extrapolateLeft: 'clamp', extrapolateRight: 'clamp' })} maxW={3.4} widthScale={1.3} />
           </svg>

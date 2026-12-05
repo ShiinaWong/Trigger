@@ -121,7 +121,7 @@ export const S6: React.FC = () => {
     <div style={{ position: 'absolute', inset: 0 }}>
       <CanvasBg />
       {showUI && <Toolbar runStatus={eDone ? 'done' : running ? 'running' : 'idle'} graphName="论文双审循环" pressRun={f >= A(4125) && f < A(4133)} />}
-      {showUI && <InputBar text={typed} focused={f >= A(4080) && f < A(4130)} cursor={f >= A(4080) && f < A(4130)} />}
+      {showUI && f < A(4750) && <InputBar text={typed} focused={f >= A(4080) && f < A(4130)} cursor={f >= A(4080) && f < A(4130)} />}
 
       {/* KICKER */}
       <div style={{ position: 'absolute', left: 160, top: 126, ...TYPE.KICKER, color: C.maple, display: 'flex', alignItems: 'center', gap: 10, zIndex: 25, opacity: showUI ? 1 : 0 }}>
@@ -234,10 +234,10 @@ export const S6: React.FC = () => {
         </div>
       )}
 
-      {/* S6-4 收尾文案 */}
+      {/* S6-4 收尾文案（避让回环弧顶与节点 B，居中清爽落位 top:102 / fontSize:78） */}
       {f >= A(4760) && (
         <InkBleed text="不用写终止条件。" at={A(4760)}
-          style={{ position: 'absolute', left: 0, right: 0, top: 195, textAlign: 'center', ...TYPE.H0, fontSize: 96, color: C.ink }} />
+          style={{ position: 'absolute', left: 0, right: 0, top: 102, textAlign: 'center', ...TYPE.H0, fontSize: 78, color: C.ink }} />
       )}
       {f >= A(4830) && (
         <InkBleed text="它们觉得已经磨不出新东西了，就自己跳出循环。" at={A(4830)}

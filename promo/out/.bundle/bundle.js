@@ -913,21 +913,50 @@ const S0 = () => {
   const drift = (0,esm.interpolate)(f, [420, 480], [0, 42], { easing: EASE_OUT, extrapolateLeft: "clamp", extrapolateRight: "clamp" });
   const lines = (off) => Math.max(1, Math.floor((f - off) / 12) + 4);
   const wins = [
-    { v: "devin", label: "devin", x: 400 - drift, y: 315 - drift * 0.35, w: 500, h: 300, z: -260, blur: 1.5, at: 30, linesOff: 0 },
-    { v: "codex", label: "codex", x: 900 - drift * 0.2, y: 550 + drift * 0.25, w: 590, h: 350, z: 0, blur: 0, at: 60, linesOff: 4 },
-    { v: "dsh", label: "DeepSeek", x: 1480 + drift, y: 285 - drift * 0.35, w: 500, h: 300, z: -320, blur: 2, at: 90, linesOff: 8 },
-    { v: "antigravity", label: "antigravity", x: 1545 + drift * 0.8, y: 730 + drift * 0.45, w: 480, h: 285, z: -160, blur: 1, at: 120, linesOff: 12 }
+    { v: "devin", label: "devin", x: 400 - drift, y: 315 - drift * 0.35, w: 500, h: 300, z: -260, blur: 1.5, at: 12, linesOff: 0 },
+    { v: "codex", label: "codex", x: 900 - drift * 0.2, y: 550 + drift * 0.25, w: 590, h: 350, z: 0, blur: 0, at: 42, linesOff: 4 },
+    { v: "dsh", label: "DeepSeek", x: 1480 + drift, y: 285 - drift * 0.35, w: 500, h: 300, z: -320, blur: 2, at: 72, linesOff: 8 },
+    { v: "antigravity", label: "antigravity", x: 1545 + drift * 0.8, y: 730 + drift * 0.45, w: 480, h: 285, z: -160, blur: 1, at: 102, linesOff: 12 }
   ];
-  const particles = (seedPre, startF, x0, y0, x1, y1) => {
+  const shatterFx = (seedPre, startF, x0, y0, x1, y1) => {
     const age = f - startF;
     if (age < 0 || age > 40) return null;
     const arr = [];
+    if (age < 14) {
+      const spOp = (0,esm.interpolate)(age, [0, 3, 14], [0.95, 1, 0], { extrapolateRight: "clamp" });
+      const mx = (x0 + x1) / 2;
+      const my = (y0 + y1) / 2;
+      arr.push(
+        /* @__PURE__ */ (0,jsx_runtime.jsx)("circle", { cx: mx, cy: my, r: 4 + age * 2.2, fill: "none", stroke: C.maple, strokeWidth: 2, opacity: spOp * 0.85 }, "glow")
+      );
+      for (let s = 0; s < 8; s++) {
+        const ang = s / 8 * Math.PI * 2 + (0,esm.random)(`${seedPre}ang${s}`) * 0.4;
+        const r1 = 4 + age * 2.8;
+        const r2 = r1 + 10;
+        arr.push(
+          /* @__PURE__ */ (0,jsx_runtime.jsx)(
+            "line",
+            {
+              x1: mx + Math.cos(ang) * r1,
+              y1: my + Math.sin(ang) * r1,
+              x2: mx + Math.cos(ang) * r2,
+              y2: my + Math.sin(ang) * r2,
+              stroke: s % 2 === 0 ? C.maple : C.amber,
+              strokeWidth: 2,
+              strokeLinecap: "round",
+              opacity: spOp
+            },
+            `sp${s}`
+          )
+        );
+      }
+    }
     for (let i = 0; i < 40; i++) {
       const t = i / 40;
       const px = x0 + (x1 - x0) * t;
       const py = y0 + (y1 - y0) * t;
-      const vx = ((0,esm.random)(`${seedPre}x${i}`) - 0.5) * 3.4;
-      const vy = (0,esm.random)(`${seedPre}y${i}`) * -1.4 + 0.4;
+      const vx = ((0,esm.random)(`${seedPre}x${i}`) - 0.5) * 3.6;
+      const vy = (0,esm.random)(`${seedPre}y${i}`) * -1.6 + 0.4;
       const g = 0.15 * age * age * 0.5;
       arr.push(
         /* @__PURE__ */ (0,jsx_runtime.jsx)(
@@ -935,9 +964,9 @@ const S0 = () => {
           {
             cx: px + vx * age,
             cy: py + vy * age + g,
-            r: 1.7,
-            fill: "rgba(250,247,241,0.55)",
-            opacity: (0,esm.interpolate)(age, [0, 24, 40], [0.85, 0.45, 0], { extrapolateRight: "clamp" })
+            r: 1.9,
+            fill: i % 6 === 0 ? C.maple : "rgba(250,247,241,0.62)",
+            opacity: (0,esm.interpolate)(age, [0, 24, 40], [0.9, 0.48, 0], { extrapolateRight: "clamp" })
           },
           i
         )
@@ -946,13 +975,13 @@ const S0 = () => {
     return arr;
   };
   const d1Prog = (0,esm.interpolate)(f, [300, 336], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
-  const d1Shake = f > 336 && f < 348 ? Math.sin(f * 2.5) * 3.5 : 0;
+  const d1Shake = f > 336 && f < 348 ? Math.sin(f * 2.5) * 3.8 : 0;
   const d1Gone = f >= 348;
   const d2Prog = (0,esm.interpolate)(f, [360, 378], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
-  const d2Shake = f > 378 && f < 388 ? Math.sin(f * 3.2) * 3.5 : 0;
+  const d2Shake = f > 378 && f < 388 ? Math.sin(f * 3.2) * 3.8 : 0;
   const d2Gone = f >= 388;
   const d3Prog = (0,esm.interpolate)(f, [390, 400], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
-  const d3Shake = f > 400 && f < 406 ? Math.sin(f * 4) * 3.5 : 0;
+  const d3Shake = f > 400 && f < 406 ? Math.sin(f * 4) * 3.8 : 0;
   const d3Gone = f >= 406;
   return /* @__PURE__ */ (0,jsx_runtime.jsxs)("div", { style: { position: "absolute", inset: 0 }, children: [
     /* @__PURE__ */ (0,jsx_runtime.jsx)(NightBg, { grid: f >= 240 }),
@@ -995,12 +1024,12 @@ const S0 = () => {
             y1: 340,
             x2: 650 + (770 - 650) * d1Prog,
             y2: 340 + (450 - 340) * d1Prog + d1Shake,
-            stroke: "rgba(250,247,241,0.34)",
-            strokeWidth: 1.6,
-            strokeDasharray: "5 7"
+            stroke: "rgba(250,247,241,0.48)",
+            strokeWidth: 2.4,
+            strokeDasharray: "6 7"
           }
         ),
-        particles("p1", 348, 650, 340, 770, 450),
+        shatterFx("p1", 348, 650, 340, 770, 450),
         !d2Gone && d2Prog > 0 && /* @__PURE__ */ (0,jsx_runtime.jsx)(
           "line",
           {
@@ -1008,12 +1037,12 @@ const S0 = () => {
             y1: 450,
             x2: 1195 + (1335 - 1195) * d2Prog,
             y2: 450 + (350 - 450) * d2Prog + d2Shake,
-            stroke: "rgba(250,247,241,0.34)",
-            strokeWidth: 1.6,
-            strokeDasharray: "5 7"
+            stroke: "rgba(250,247,241,0.48)",
+            strokeWidth: 2.4,
+            strokeDasharray: "6 7"
           }
         ),
-        particles("p2", 388, 1195, 450, 1335, 350),
+        shatterFx("p2", 388, 1195, 450, 1335, 350),
         !d3Gone && d3Prog > 0 && /* @__PURE__ */ (0,jsx_runtime.jsx)(
           "line",
           {
@@ -1021,18 +1050,18 @@ const S0 = () => {
             y1: 680,
             x2: 1305 + (1195 - 1305) * d3Prog,
             y2: 680 + (620 - 680) * d3Prog + d3Shake,
-            stroke: "rgba(250,247,241,0.34)",
-            strokeWidth: 1.6,
-            strokeDasharray: "5 7"
+            stroke: "rgba(250,247,241,0.48)",
+            strokeWidth: 2.4,
+            strokeDasharray: "6 7"
           }
         ),
-        particles("p3", 406, 1305, 680, 1195, 620)
+        shatterFx("p3", 406, 1305, 680, 1195, 620)
       ] }),
-      f >= 150 && f < 240 && /* @__PURE__ */ (0,jsx_runtime.jsx)(
+      f >= 132 && f < 240 && /* @__PURE__ */ (0,jsx_runtime.jsx)(
         InkBleed,
         {
           text: "\u5B83\u4EEC\u6BCF\u4E00\u4E2A\u90FD\u5F88\u5F3A\u3002",
-          at: 150,
+          at: 132,
           style: { position: "absolute", left: 0, right: 0, top: 830, textAlign: "center", ...TYPE.H1, fontSize: 72, color: C.nightText }
         }
       ),
@@ -1080,7 +1109,7 @@ const Scribble = ({
     const jy = ((0,esm.random)(`${seed}jy${i}`) - 0.5) * 10;
     pts.push(`${x0 + (x1 - x0) * t + jx},${y0 + (y1 - y0) * t + jy - Math.sin(Math.PI * t) * arc}`);
   }
-  return /* @__PURE__ */ (0,jsx_runtime.jsx)("polyline", { points: pts.join(" "), fill: "none", stroke: C.scribble, strokeWidth: 1.15, opacity });
+  return /* @__PURE__ */ (0,jsx_runtime.jsx)("polyline", { points: pts.join(" "), fill: "none", stroke: "rgba(250,247,241,0.22)", strokeWidth: 1.6, opacity });
 };
 function buildPresses() {
   const evs = [
@@ -1294,15 +1323,23 @@ const S1 = () => {
         transform: `scale(${(0,esm.interpolate)(sinceLast, [0, 8], [1.14, 1], { easing: EASE_OUT, extrapolateRight: "clamp" })})`
       }, children: last.kind === "C" ? "\u590D\u5236\u3002" : "\u7C98\u8D34\u3002" })
     ] }) }),
-    freeze && !shatter && /* @__PURE__ */ (0,jsx_runtime.jsx)(
-      InkBleed,
-      {
-        text: "\u8FD8\u8981\u81EA\u5DF1\u8BB0\u7740\uFF0C\u8C01\u5728\u7B49\u8C01\u3002",
-        at: A(1206),
-        accent: "\u8C01\u5728\u7B49\u8C01",
-        style: { position: "absolute", left: 0, right: 0, top: 470, textAlign: "center", ...TYPE.H1, color: C.nightText }
-      }
-    )
+    freeze && !shatter && /* @__PURE__ */ (0,jsx_runtime.jsxs)(jsx_runtime.Fragment, { children: [
+      /* @__PURE__ */ (0,jsx_runtime.jsx)("div", { style: {
+        position: "absolute",
+        inset: 0,
+        background: "rgba(14,12,11,0.68)",
+        opacity: (0,esm.interpolate)(f, [A(1200), A(1210)], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" })
+      } }),
+      /* @__PURE__ */ (0,jsx_runtime.jsx)(
+        InkBleed,
+        {
+          text: "\u8FD8\u8981\u81EA\u5DF1\u8BB0\u7740\uFF0C\u8C01\u5728\u7B49\u8C01\u3002",
+          at: A(1206),
+          accent: "\u8C01\u5728\u7B49\u8C01",
+          style: { position: "absolute", left: 0, right: 0, top: 470, textAlign: "center", ...TYPE.H1, color: C.nightText }
+        }
+      )
+    ] })
   ] });
 };
 
@@ -1620,7 +1657,7 @@ const S3 = () => {
   shot.p2 = [1220, 700];
   const drawP = (0,esm.interpolate)(f, [0, 18], [0, 1], { easing: EASE_OUT, extrapolateLeft: "clamp", extrapolateRight: "clamp" });
   const underline = makeBezier(670, 602, 1250, 602);
-  const contract = (0,esm.interpolate)(f, [110, 140], [0, 1], { easing: EASE_INOUT, extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  const contract = (0,esm.interpolate)(f, [75, 105], [0, 1], { easing: EASE_INOUT, extrapolateLeft: "clamp", extrapolateRight: "clamp" });
   const ribbonB = contract > 0 ? lerpBez(shot, underline, contract) : shot;
   const seeds = [];
   for (let i = 0; i < 7; i++) seeds.push(bez(shot.p0, shot.p1, shot.p2, shot.p3, i / 6));
@@ -1646,13 +1683,13 @@ const S3 = () => {
         textAlign: "center",
         ...TYPE.KICKER,
         color: C.maple,
-        opacity: (0,esm.interpolate)(f - S3_A(2100), [0, 20], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" })
+        opacity: (0,esm.interpolate)(f - 135, [0, 20], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" })
       }, children: "MULTI-AGENT ORCHESTRATION // \u5F00\u6E90" }),
       /* @__PURE__ */ (0,jsx_runtime.jsx)(
         TrackIn,
         {
-          at: S3_A(2040),
-          dur: 60,
+          at: 90,
+          dur: 54,
           from: 0.3,
           to: 0.06,
           style: {
@@ -1670,20 +1707,20 @@ const S3 = () => {
           children: "Trigger"
         }
       ),
-      f >= S3_A(2160) && /* @__PURE__ */ (0,jsx_runtime.jsx)(
+      f >= 180 && /* @__PURE__ */ (0,jsx_runtime.jsx)(
         InkBleed,
         {
           text: "\u628A agent \u7684\u771F\u5B9E\u4F1A\u8BDD\uFF0C\u4E32\u6210\u6D41\u6C34\u7EBF\u3002",
-          at: S3_A(2160),
+          at: 180,
           accent: "\u771F\u5B9E\u4F1A\u8BDD",
           style: { position: "absolute", left: 0, right: 0, top: 668, textAlign: "center", ...TYPE.H1, fontSize: 64, color: C.ink }
         }
       ),
-      f >= S3_A(2280) && /* @__PURE__ */ (0,jsx_runtime.jsx)(
+      f >= 270 && /* @__PURE__ */ (0,jsx_runtime.jsx)(
         InkBleed,
         {
           text: "devin \xB7 codex \xB7 DeepSeek \xB7 antigravity\u2014\u2014\u5B83\u4EEC\u8FD8\u4E0D\u77E5\u9053\u81EA\u5DF1\u88AB\u7F16\u6392\u4E86\u3002",
-          at: S3_A(2280),
+          at: 270,
           stagger: 1,
           style: { position: "absolute", left: 0, right: 0, top: 778, textAlign: "center", ...TYPE.H2, fontSize: 27, color: C.ash }
         }
@@ -1932,10 +1969,10 @@ const AgentNode = ({
 const S4_A = (abs) => abs - 2400;
 const CHIPS = ['{"method":"session/prompt"}', '{"method":"session/update"}', '{"method":"turn/start"}'];
 const VENDORS = [
-  { v: "devin", label: "ACP \xB7 devin acp", x: 295, official: false },
-  { v: "codex", label: "app-server \xB7 stdio JSON-RPC", x: 738, official: false },
-  { v: "dsh", label: "ACP \xB7 dsh --profile acp", x: 1182, official: false },
-  { v: "antigravity", label: "sidecar \xB7 \u5B98\u65B9\u63D2\u4EF6\u901A\u9053", x: 1625, official: true }
+  { v: "devin", label: "ACP \xB7 devin acp", x: 285, official: false },
+  { v: "codex", label: "app-server \xB7 stdio JSON-RPC", x: 725, official: false },
+  { v: "dsh", label: "ACP \xB7 dsh --profile acp", x: 1165, official: false },
+  { v: "antigravity", label: "sidecar \xB7 \u5B98\u65B9\u63D2\u4EF6\u901A\u9053", x: 1605, official: true }
 ];
 const CARDS = [
   { v: "DEVIN", line1: "ACP", line2: "\u9006\u5411 Rust \u4E8C\u8FDB\u5236 \uFF0B \u9ED1\u5323\u5B50\u65E5\u5FD7", official: false },
@@ -1955,33 +1992,53 @@ const Pipe = ({ x, y0, y1, f, opacity = 1 }) => /* @__PURE__ */ (0,jsx_runtime.j
     ] }, i);
   })
 ] });
-const KeyIcon = ({ x, y, opacity }) => /* @__PURE__ */ (0,jsx_runtime.jsxs)("svg", { width: 26, height: 16, viewBox: "0 0 26 16", style: { position: "absolute", left: x - 13, top: y - 8, opacity, pointerEvents: "none" }, children: [
-  /* @__PURE__ */ (0,jsx_runtime.jsx)("circle", { cx: 6.5, cy: 8, r: 4.5, fill: "none", stroke: C.trust, strokeWidth: 1.8 }),
-  /* @__PURE__ */ (0,jsx_runtime.jsx)("line", { x1: 11, y1: 8, x2: 23.5, y2: 8, stroke: C.trust, strokeWidth: 1.8, strokeLinecap: "round" }),
-  /* @__PURE__ */ (0,jsx_runtime.jsx)("line", { x1: 18.5, y1: 8, x2: 18.5, y2: 12.5, stroke: C.trust, strokeWidth: 1.8, strokeLinecap: "round" }),
-  /* @__PURE__ */ (0,jsx_runtime.jsx)("line", { x1: 22, y1: 8, x2: 22, y2: 11.5, stroke: C.trust, strokeWidth: 1.8, strokeLinecap: "round" })
+const TokenKeyBadge = ({ x, y, opacity }) => /* @__PURE__ */ (0,jsx_runtime.jsxs)("div", { style: {
+  position: "absolute",
+  left: x,
+  top: y,
+  transform: "translate(-50%,-50%)",
+  opacity,
+  pointerEvents: "none",
+  display: "flex",
+  flexDirection: "column",
+  alignItems: "center",
+  gap: 3,
+  background: "rgba(250,247,241,0.92)",
+  border: `1px solid rgba(94,139,116,0.45)`,
+  borderRadius: 3,
+  padding: "4px 6px",
+  boxShadow: "0 4px 12px rgba(94,139,116,0.16)"
+}, children: [
+  /* @__PURE__ */ (0,jsx_runtime.jsxs)("svg", { width: 35, height: 21, viewBox: "0 0 26 16", children: [
+    /* @__PURE__ */ (0,jsx_runtime.jsx)("circle", { cx: 6.5, cy: 8, r: 4.5, fill: "none", stroke: C.trust, strokeWidth: 2 }),
+    /* @__PURE__ */ (0,jsx_runtime.jsx)("line", { x1: 11, y1: 8, x2: 23.5, y2: 8, stroke: C.trust, strokeWidth: 2, strokeLinecap: "round" }),
+    /* @__PURE__ */ (0,jsx_runtime.jsx)("line", { x1: 18.5, y1: 8, x2: 18.5, y2: 12.5, stroke: C.trust, strokeWidth: 2, strokeLinecap: "round" }),
+    /* @__PURE__ */ (0,jsx_runtime.jsx)("line", { x1: 22, y1: 8, x2: 22, y2: 11.5, stroke: C.trust, strokeWidth: 2, strokeLinecap: "round" })
+  ] }),
+  /* @__PURE__ */ (0,jsx_runtime.jsx)("span", { style: { fontFamily: FONT.mono, fontSize: 8.5, fontWeight: 600, letterSpacing: "0.1em", color: C.trust, lineHeight: 1 }, children: "TOKEN" })
 ] });
 const S4 = () => {
   const f = (0,esm.useCurrentFrame)();
   const winIn = (0,esm.spring)({ frame: f, fps: 60, config: SPRING_UI, durationInFrames: 40 });
   const scan = (0,esm.interpolate)(f, [S4_A(2520), S4_A(2560)], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
   const spread = (0,esm.interpolate)(f, [S4_A(2640), S4_A(2700)], [0, 1], { easing: EASE_INOUT, extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  const sidePipeOp = (0,esm.interpolate)(spread, [0.72, 1], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
   const plateIn = (i) => (0,esm.spring)({ frame: f - S4_A(2700) - i * 30, fps: 60, config: SPRING_POP, durationInFrames: 26 });
   const plugIn = (0,esm.spring)({ frame: f - S4_A(2790), fps: 60, config: SPRING_POP, durationInFrames: 24 });
   const plugged = f >= S4_A(2790);
   const boundaryP = (0,esm.interpolate)(f, [S4_A(2790), S4_A(2808)], [0, 1], { easing: EASE_OUT, extrapolateLeft: "clamp", extrapolateRight: "clamp" });
   const sidecarPlateP = (0,esm.interpolate)(f, [S4_A(2796), S4_A(2816)], [0, 1], { easing: EASE_OUT, extrapolateLeft: "clamp", extrapolateRight: "clamp" });
-  const keyApproach = (0,esm.interpolate)(f, [S4_A(2810), S4_A(2838)], [0, 1], { easing: EASE_INOUT, extrapolateLeft: "clamp", extrapolateRight: "clamp" });
-  const keyBounce = (0,esm.spring)({ frame: f - S4_A(2838), fps: 60, config: SPRING_SOFT, durationInFrames: 34 });
-  const keyOffset = keyApproach * 28 - keyBounce * 20;
+  const keyApproach = (0,esm.interpolate)(f, [S4_A(2808), S4_A(2836)], [0, 1], { easing: EASE_INOUT, extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  const keyBounce = (0,esm.spring)({ frame: f - S4_A(2836), fps: 60, config: SPRING_SOFT, durationInFrames: 34 });
+  const keyXRel = 34 + keyApproach * 18 - keyBounce * 14;
   const stampReverse = (0,esm.spring)({ frame: f - S4_A(2770), fps: 60, config: SPRING_POP, durationInFrames: 22 });
   const frontDoorFrame = (0,esm.interpolate)(f, [S4_A(2824), S4_A(2838)], [0, 1], { easing: EASE_OUT, extrapolateLeft: "clamp", extrapolateRight: "clamp" });
-  const s42TextOut = (0,esm.interpolate)(f, [S4_A(2868), S4_A(2882)], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
-  const rise = (0,esm.interpolate)(f, [S4_A(2880), S4_A(2940)], [0, 1], { easing: EASE_INOUT, extrapolateLeft: "clamp", extrapolateRight: "clamp" });
-  const cardFlipIn = (i) => (0,esm.spring)({ frame: f - S4_A(2892) - i * 8, fps: 60, config: SPRING_UI, durationInFrames: 28 });
-  const cardFoldOut = (0,esm.interpolate)(f, [S4_A(2990), S4_A(3018)], [0, 1], { easing: EASE_IN, extrapolateLeft: "clamp", extrapolateRight: "clamp" });
-  const pipesFade = (0,esm.interpolate)(f, [S4_A(2876), S4_A(2905)], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
-  const ribbonP = (0,esm.interpolate)(f, [S4_A(3e3), S4_A(3080)], [0, 1], { easing: EASE_INOUT, extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  const s42TextOut = (0,esm.interpolate)(f, [S4_A(2868), S4_A(2880)], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  const rise = (0,esm.interpolate)(f, [S4_A(2878), S4_A(2925)], [0, 1], { easing: EASE_INOUT, extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  const cardFlipIn = (i) => (0,esm.spring)({ frame: f - S4_A(2880) - i * 5, fps: 60, config: SPRING_UI, durationInFrames: 24 });
+  const cardFoldOut = (0,esm.interpolate)(f, [S4_A(3015), S4_A(3038)], [0, 1], { easing: EASE_IN, extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  const pipesFade = (0,esm.interpolate)(f, [S4_A(2872), S4_A(2896)], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  const ribbonP = (0,esm.interpolate)(f, [S4_A(3022), S4_A(3082)], [0, 1], { easing: EASE_INOUT, extrapolateLeft: "clamp", extrapolateRight: "clamp" });
   const onlyEngine = (0,esm.interpolate)(f, [S4_A(3120), S4_A(3170)], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
   const ribbons = VENDORS.map((v) => {
     const sx = v.x;
@@ -2024,10 +2081,11 @@ const S4 = () => {
         if (baseOp <= 0) return null;
         const wx = (0,esm.interpolate)(spread, [0, 1], [960, v.x]);
         const wy = (0,esm.interpolate)(rise, [0, 1], [(0,esm.interpolate)(spread, [0, 1], [485, 425]), 228]);
-        const wW = (0,esm.interpolate)(spread, [0, 1], [540, 350]);
+        const wW = (0,esm.interpolate)(spread, [0, 1], [540, 340]);
         const wH = (0,esm.interpolate)(spread, [0, 1], [330, 215]);
         const sScale = (0,esm.interpolate)(rise, [0, 1], [1, 0.72]);
         const xrayVal = v.official ? 0 : isInitial ? scan : spread;
+        const pipeAlpha = (isInitial ? 1 : sidePipeOp) * pipesFade;
         return /* @__PURE__ */ (0,jsx_runtime.jsxs)("div", { style: { opacity: baseOp * (1 - onlyEngine) }, children: [
           /* @__PURE__ */ (0,jsx_runtime.jsxs)("div", { style: {
             position: "absolute",
@@ -2037,13 +2095,13 @@ const S4 = () => {
           }, children: [
             v.official && boundaryP > 0 && /* @__PURE__ */ (0,jsx_runtime.jsx)("div", { style: {
               position: "absolute",
-              left: -wW / 2 - 26,
+              left: -wW / 2 - 22,
               top: -wH / 2 - 26,
-              width: wW + 52,
+              width: wW + 104,
               height: wH + 52,
               border: `1.5px dashed ${C.trust}`,
               borderRadius: 6,
-              background: "rgba(94,139,116,0.035)",
+              background: "rgba(94,139,116,0.038)",
               clipPath: `inset(-18px ${(1 - boundaryP) * 100}% -4px -4px)`,
               pointerEvents: "none"
             }, children: /* @__PURE__ */ (0,jsx_runtime.jsx)("span", { style: {
@@ -2100,7 +2158,7 @@ const S4 = () => {
                 ]
               }
             ),
-            v.official && f >= S4_A(2805) && rise < 0.7 && /* @__PURE__ */ (0,jsx_runtime.jsx)(KeyIcon, { x: wW / 2 - 22 + keyOffset, y: -wH / 2 + 64, opacity: (1 - rise) * 0.95 }),
+            v.official && f >= S4_A(2802) && rise < 0.7 && /* @__PURE__ */ (0,jsx_runtime.jsx)(TokenKeyBadge, { x: wW / 2 + keyXRel, y: -8, opacity: (1 - rise) * 0.96 }),
             scan > 0 && scan < 1 && isInitial && /* @__PURE__ */ (0,jsx_runtime.jsx)("div", { style: {
               position: "absolute",
               left: -wW / 2 - 14,
@@ -2111,8 +2169,8 @@ const S4 = () => {
               boxShadow: "0 0 12px rgba(224,142,44,0.85)"
             } })
           ] }),
-          !v.official && scan > 0.55 && pipesFade > 0 && /* @__PURE__ */ (0,jsx_runtime.jsxs)("svg", { width: 1920, height: 1080, style: { position: "absolute", inset: 0, pointerEvents: "none" }, children: [
-            /* @__PURE__ */ (0,jsx_runtime.jsx)(Pipe, { x: wx, y0: wy + wH * sScale / 2, y1: 660, f, opacity: (isInitial ? 1 : spread) * pipesFade }),
+          !v.official && scan > 0.55 && pipeAlpha > 0 && /* @__PURE__ */ (0,jsx_runtime.jsxs)("svg", { width: 1920, height: 1080, style: { position: "absolute", inset: 0, pointerEvents: "none" }, children: [
+            /* @__PURE__ */ (0,jsx_runtime.jsx)(Pipe, { x: wx, y0: wy + wH * sScale / 2, y1: 660, f, opacity: pipeAlpha }),
             /* @__PURE__ */ (0,jsx_runtime.jsx)(
               "circle",
               {
@@ -2122,7 +2180,7 @@ const S4 = () => {
                 fill: "none",
                 stroke: C.amber,
                 strokeWidth: 2,
-                opacity: (isInitial ? 1 : spread) * pipesFade * 0.8
+                opacity: pipeAlpha * 0.8
               }
             )
           ] }),
@@ -2214,7 +2272,7 @@ const S4 = () => {
           /* @__PURE__ */ (0,jsx_runtime.jsx)("span", { children: "\u3002" })
         ] })
       ] }),
-      f >= S4_A(2888) && cardFoldOut < 1 && /* @__PURE__ */ (0,jsx_runtime.jsx)("div", { style: { position: "absolute", inset: 0, perspective: 1400 }, children: CARDS.map((c, i) => {
+      f >= S4_A(2880) && cardFoldOut < 1 && /* @__PURE__ */ (0,jsx_runtime.jsx)("div", { style: { position: "absolute", inset: 0, perspective: 1400 }, children: CARDS.map((c, i) => {
         const flip = cardFlipIn(i);
         const rotY = (1 - flip) * 88;
         const rotX = cardFoldOut * 88;
@@ -2240,7 +2298,7 @@ const S4 = () => {
         ] }, c.v);
       }) }),
       ribbonP > 0 && /* @__PURE__ */ (0,jsx_runtime.jsxs)("svg", { width: 1920, height: 1080, style: { position: "absolute", inset: 0, pointerEvents: "none" }, children: [
-        ribbons.map((r, i) => /* @__PURE__ */ (0,jsx_runtime.jsx)(
+        ribbons.map((r) => /* @__PURE__ */ (0,jsx_runtime.jsx)(
           Ribbon,
           {
             b: r.b,
@@ -2255,7 +2313,7 @@ const S4 = () => {
         onlyEngine < 1 && /* @__PURE__ */ (0,jsx_runtime.jsx)(
           "circle",
           {
-            cx: 1625,
+            cx: 1605,
             cy: 318,
             r: 5.5,
             fill: C.ivory,
@@ -2265,12 +2323,12 @@ const S4 = () => {
             style: { filter: "drop-shadow(0 0 8px rgba(94,139,116,0.85))" }
           }
         ),
-        ribbonP >= 0.85 && ribbons.map((r, i) => /* @__PURE__ */ (0,jsx_runtime.jsx)(
+        ribbonP >= 0.7 && ribbons.map((r) => /* @__PURE__ */ (0,jsx_runtime.jsx)(
           Comet,
           {
             b: r.b,
             tint: r.official ? "celadon" : "amber",
-            t: (0,esm.interpolate)(f - S4_A(3056), [0, 24], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" })
+            t: (0,esm.interpolate)(f - S4_A(3062), [0, 22], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" })
           },
           `cm${r.v}`
         ))
@@ -2283,7 +2341,7 @@ const S4 = () => {
           label: "Trigger \u6D41\u7A0B\u5F15\u64CE",
           vendor: "trigger",
           start: true,
-          status: f >= S4_A(3080) ? "running" : "idle",
+          status: f >= S4_A(3084) ? "running" : "idle",
           scale: (0,esm.interpolate)(ribbonP, [0.2, 0.9], [0.65, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }),
           opacity: 1,
           width: 250
@@ -2373,26 +2431,26 @@ const S5 = () => {
         morphT < 0.5 && /* @__PURE__ */ (0,jsx_runtime.jsx)("span", { style: { fontFamily: FONT.mono, fontSize: 9.5, color: C.ash }, children: "2\u5C0F\u65F6\u524D" }),
         morphT > 0.3 && /* @__PURE__ */ (0,jsx_runtime.jsx)("div", { style: { display: "flex", gap: 5, marginTop: 4, opacity: morphT }, children: /* @__PURE__ */ (0,jsx_runtime.jsx)("span", { style: { fontFamily: FONT.mono, fontSize: 8.5, color: C.ash, border: `1px solid ${C.hairline}`, borderRadius: 1, padding: "1px 4px" }, children: "DEVIN" }) })
       ] }),
-      inPh1 && morphT >= 1 && /* @__PURE__ */ (0,jsx_runtime.jsx)(AgentNode, { x: 900, y: 470 - 4 + 4 * settle, label: CARD_TITLE, vendor: "devin", status: "idle" }),
-      f >= S5_A(3300) && f < S5_A(3480) && /* @__PURE__ */ (0,jsx_runtime.jsxs)(jsx_runtime.Fragment, { children: [
-        /* @__PURE__ */ (0,jsx_runtime.jsx)(
-          InkBleed,
-          {
-            text: "\u4F60\u4EB2\u624B\u517B\u7684\u4F1A\u8BDD\uFF0C\u62D6\u8FDB\u753B\u5E03\u5C31\u80FD\u7F16\u6392\u3002",
-            at: S5_A(3300),
-            accent: "\u62D6\u8FDB\u753B\u5E03",
-            style: { position: "absolute", right: 120, top: 185, textAlign: "right", ...TYPE.H1, fontSize: 52, color: C.ink, width: 920 }
-          }
-        ),
-        /* @__PURE__ */ (0,jsx_runtime.jsx)(
-          InkBleed,
-          {
-            text: "\u4E0A\u4E0B\u6587\u3001\u8BB0\u5FC6\uFF0C\u5168\u90E8\u7EE7\u627F\u3002",
-            at: S5_A(3380),
-            style: { position: "absolute", right: 120, top: 266, textAlign: "right", ...TYPE.H2, fontSize: 28, color: C.ash }
-          }
-        )
-      ] })
+      inPh1 && morphT >= 1 && /* @__PURE__ */ (0,jsx_runtime.jsx)(AgentNode, { x: 900, y: 470 - 4 + 4 * settle, label: CARD_TITLE, vendor: "devin", status: "idle" })
+    ] }),
+    inPh1 && f >= S5_A(3300) && /* @__PURE__ */ (0,jsx_runtime.jsxs)("div", { style: { position: "absolute", inset: 0, zIndex: 25, pointerEvents: "none" }, children: [
+      /* @__PURE__ */ (0,jsx_runtime.jsx)(
+        InkBleed,
+        {
+          text: "\u4F60\u4EB2\u624B\u517B\u7684\u4F1A\u8BDD\uFF0C\u62D6\u8FDB\u753B\u5E03\u5C31\u80FD\u7F16\u6392\u3002",
+          at: S5_A(3300),
+          accent: "\u62D6\u8FDB\u753B\u5E03",
+          style: { position: "absolute", right: 110, top: 175, textAlign: "right", ...TYPE.H1, fontSize: 52, color: C.ink, width: 980 }
+        }
+      ),
+      /* @__PURE__ */ (0,jsx_runtime.jsx)(
+        InkBleed,
+        {
+          text: "\u4E0A\u4E0B\u6587\u3001\u8BB0\u5FC6\uFF0C\u5168\u90E8\u7EE7\u627F\u3002",
+          at: S5_A(3380),
+          style: { position: "absolute", right: 110, top: 258, textAlign: "right", ...TYPE.H2, fontSize: 28, color: C.ash }
+        }
+      )
     ] }),
     f >= S5_A(3480) && !ph3 && /* @__PURE__ */ (0,jsx_runtime.jsxs)("div", { style: { position: "absolute", inset: 0 }, children: [
       /* @__PURE__ */ (0,jsx_runtime.jsx)("div", { style: {
@@ -2619,7 +2677,7 @@ const S6 = () => {
   return /* @__PURE__ */ (0,jsx_runtime.jsxs)("div", { style: { position: "absolute", inset: 0 }, children: [
     /* @__PURE__ */ (0,jsx_runtime.jsx)(CanvasBg, {}),
     showUI && /* @__PURE__ */ (0,jsx_runtime.jsx)(Toolbar, { runStatus: eDone ? "done" : running ? "running" : "idle", graphName: "\u8BBA\u6587\u53CC\u5BA1\u5FAA\u73AF", pressRun: f >= S6_A(4125) && f < S6_A(4133) }),
-    showUI && /* @__PURE__ */ (0,jsx_runtime.jsx)(InputBar, { text: typed, focused: f >= S6_A(4080) && f < S6_A(4130), cursor: f >= S6_A(4080) && f < S6_A(4130) }),
+    showUI && f < S6_A(4750) && /* @__PURE__ */ (0,jsx_runtime.jsx)(InputBar, { text: typed, focused: f >= S6_A(4080) && f < S6_A(4130), cursor: f >= S6_A(4080) && f < S6_A(4130) }),
     /* @__PURE__ */ (0,jsx_runtime.jsxs)("div", { style: { position: "absolute", left: 160, top: 126, ...TYPE.KICKER, color: C.maple, display: "flex", alignItems: "center", gap: 10, zIndex: 25, opacity: showUI ? 1 : 0 }, children: [
       "04 ",
       /* @__PURE__ */ (0,jsx_runtime.jsx)("span", { style: { width: 1, height: 12, background: C.hairlineStrong } }),
@@ -2775,7 +2833,7 @@ const S6 = () => {
       {
         text: "\u4E0D\u7528\u5199\u7EC8\u6B62\u6761\u4EF6\u3002",
         at: S6_A(4760),
-        style: { position: "absolute", left: 0, right: 0, top: 195, textAlign: "center", ...TYPE.H0, fontSize: 96, color: C.ink }
+        style: { position: "absolute", left: 0, right: 0, top: 102, textAlign: "center", ...TYPE.H0, fontSize: 78, color: C.ink }
       }
     ),
     f >= S6_A(4830) && /* @__PURE__ */ (0,jsx_runtime.jsx)(
@@ -3030,9 +3088,10 @@ const S8 = () => {
   const chars = Math.max(0, Math.floor((f - S8_A(5880)) / 3));
   const breakGap = (0,esm.interpolate)(f, [S8_A(6e3), S8_A(6080)], [0, 0.5], { easing: EASE_OUT, extrapolateLeft: "clamp", extrapolateRight: "clamp" });
   const broken = f >= S8_A(6e3);
-  const climaxScrim = (0,esm.interpolate)(f, [S8_A(6005), S8_A(6025)], [0, 0.78], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  const climax = (0,esm.interpolate)(f, [S8_A(6002), S8_A(6022)], [0, 1], { easing: EASE_OUT, extrapolateLeft: "clamp", extrapolateRight: "clamp" });
   const loopB = S8_edgeBez("V", "R", true);
   const loopApex = bez(loopB.p0, loopB.p1, loopB.p2, loopB.p3, 0.5);
+  const logOpacity = f >= S8_A(6002) ? (0,esm.interpolate)(climax, [0, 1], [0.95, 0.1]) : f >= S8_A(5985) ? 0.98 : (0,esm.interpolate)(dim, [0, 1], [1, 0.52]);
   return /* @__PURE__ */ (0,jsx_runtime.jsxs)("div", { style: { position: "absolute", inset: 0 }, children: [
     /* @__PURE__ */ (0,jsx_runtime.jsx)(CanvasBg, {}),
     /* @__PURE__ */ (0,jsx_runtime.jsxs)("div", { style: { position: "absolute", left: 160, top: 94, ...TYPE.KICKER, color: C.maple, display: "flex", alignItems: "center", gap: 10, zIndex: 25, opacity: 1 - dim }, children: [
@@ -3040,11 +3099,11 @@ const S8 = () => {
       /* @__PURE__ */ (0,jsx_runtime.jsx)("span", { style: { width: 1, height: 12, background: C.hairlineStrong } }),
       " \u4F5C\u8005\u81EA\u7528\u5B9E\u51B5"
     ] }),
-    /* @__PURE__ */ (0,jsx_runtime.jsx)(World, { scale: push, x: camX, y: camY, children: /* @__PURE__ */ (0,jsx_runtime.jsxs)("div", { style: { position: "absolute", inset: 0, filter: `saturate(${1 - sweep * 0.4})` }, children: [
-      /* @__PURE__ */ (0,jsx_runtime.jsxs)("svg", { width: 1920, height: 1080, style: { position: "absolute", inset: 0, opacity: 1 - dim * 0.75 }, children: [
+    /* @__PURE__ */ (0,jsx_runtime.jsx)(World, { scale: push, x: camX, y: camY, children: /* @__PURE__ */ (0,jsx_runtime.jsxs)("div", { style: { position: "absolute", inset: 0, filter: `saturate(${1 - sweep * 0.35})` }, children: [
+      /* @__PURE__ */ (0,jsx_runtime.jsxs)("svg", { width: 1920, height: 1080, style: { position: "absolute", inset: 0 }, children: [
         /* @__PURE__ */ (0,jsx_runtime.jsx)(Ribbon, { b: S8_edgeBez("R", "V"), maxW: 2.8, color: "grey", opacity: 0.85 }),
-        /* @__PURE__ */ (0,jsx_runtime.jsx)(Ribbon, { b: loopB, maxW: 2.8, trigger: !broken, gap: breakGap, opacity: broken ? 0.3 : 1 }),
-        /* @__PURE__ */ (0,jsx_runtime.jsx)(Ribbon, { b: S8_edgeBez("V", "O"), maxW: 2.8, color: broken ? "amber" : "grey", opacity: broken ? 1 : 0.5 }),
+        /* @__PURE__ */ (0,jsx_runtime.jsx)(Ribbon, { b: loopB, maxW: 2.8, trigger: !broken, gap: breakGap, opacity: broken ? 0.35 : 1 }),
+        /* @__PURE__ */ (0,jsx_runtime.jsx)(Ribbon, { b: S8_edgeBez("V", "O"), maxW: 2.8, color: broken ? "amber" : "grey", opacity: broken ? 1 : 0.55 }),
         /* @__PURE__ */ (0,jsx_runtime.jsx)(
           "text",
           {
@@ -3058,10 +3117,9 @@ const S8 = () => {
           }
         )
       ] }),
-      GRAPH_RESEARCH.nodes.map((n) => {
-        const isV = n.id === "V";
-        const st = isV ? broken ? "done" : "running" : n.id === "O" ? f >= S8_A(6060) ? "done" : broken ? "running" : "idle" : "done";
-        return /* @__PURE__ */ (0,jsx_runtime.jsx)("div", { style: { opacity: isV ? 1 : 1 - dim * 0.75 }, children: /* @__PURE__ */ (0,jsx_runtime.jsx)(
+      GRAPH_RESEARCH.nodes.filter((n) => n.id !== "V").map((n) => {
+        const st = n.id === "O" ? f >= S8_A(6060) ? "done" : broken ? "running" : "idle" : "done";
+        return /* @__PURE__ */ (0,jsx_runtime.jsx)(
           AgentNode,
           {
             x: n.x + OX,
@@ -3069,13 +3127,10 @@ const S8 = () => {
             label: n.label,
             vendor: n.vendor,
             start: n.start,
-            status: st,
-            tail: isV && f >= S8_A(5880) ? STREAM_REVIEW_R6 : void 0,
-            tailChars: isV ? chars : -1,
-            tailHeight: isV && f >= S8_A(5880) ? 105 : 0,
-            scale: isV ? (0,esm.interpolate)(push, [1, 1.72], [1, 0.92], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }) : 1
-          }
-        ) }, n.id);
+            status: st
+          },
+          n.id
+        );
       }),
       /* @__PURE__ */ (0,jsx_runtime.jsxs)("div", { style: {
         position: "absolute",
@@ -3086,30 +3141,59 @@ const S8 = () => {
         fontSize: 42,
         color: C.ochre,
         transform: `scale(${jump})`,
-        transformOrigin: "top right",
-        opacity: 1 - dim * 0.55
+        transformOrigin: "top right"
       }, children: [
         "\xD7",
         visits
       ] })
     ] }) }),
-    /* @__PURE__ */ (0,jsx_runtime.jsx)("div", { style: { opacity: f >= S8_A(5985) ? 0.95 : 1 - dim * 0.55 }, children: /* @__PURE__ */ (0,jsx_runtime.jsx)(EventLog, { rows, x: 1130, y: 145, width: 690, height: 680, fontSize: 16 }) }),
+    dim > 0 && /* @__PURE__ */ (0,jsx_runtime.jsx)("div", { style: {
+      position: "absolute",
+      inset: 0,
+      pointerEvents: "none",
+      background: `radial-gradient(ellipse 68% 64% at 34% 52%, rgba(20,17,15,${0.26 * dim * (1 - climax * 0.6)}) 0%, rgba(16,14,12,${0.54 * dim * (1 - climax * 0.6)}) 100%)`,
+      zIndex: 10
+    } }),
+    /* @__PURE__ */ (0,jsx_runtime.jsx)("div", { style: { position: "absolute", inset: 0, zIndex: 15, pointerEvents: "none", opacity: 1 - climax * 0.72 }, children: /* @__PURE__ */ (0,jsx_runtime.jsx)(World, { scale: push, x: camX, y: camY, children: /* @__PURE__ */ (0,jsx_runtime.jsx)(
+      AgentNode,
+      {
+        x: vx,
+        y: vy,
+        label: V.label,
+        vendor: V.vendor,
+        status: broken ? "done" : "running",
+        glowBoost: dim > 0.3 ? 1.45 : 1,
+        tail: f >= S8_A(5880) ? STREAM_REVIEW_R6 : void 0,
+        tailChars: chars,
+        tailHeight: f >= S8_A(5880) ? 105 : 0,
+        scale: (0,esm.interpolate)(push, [1, 1.72], [1, 0.92], { extrapolateLeft: "clamp", extrapolateRight: "clamp" })
+      }
+    ) }) }),
+    /* @__PURE__ */ (0,jsx_runtime.jsx)("div", { style: {
+      position: "absolute",
+      inset: 0,
+      zIndex: f >= S8_A(5985) && f < S8_A(6002) ? 18 : 8,
+      opacity: logOpacity,
+      filter: climax > 0 ? `blur(${climax * 10}px)` : void 0,
+      pointerEvents: "none"
+    }, children: /* @__PURE__ */ (0,jsx_runtime.jsx)(EventLog, { rows, x: 1130, y: 145, width: 690, height: 680, fontSize: 16 }) }),
     f >= S8_A(5660) && f < S8_A(5880) && /* @__PURE__ */ (0,jsx_runtime.jsx)(
       InkBleed,
       {
         text: "\u8C03\u7814 \u2192 \u5BA1\u9605 \u2192 \u8F93\u51FA\uFF0C\u5FAA\u73AF\u6253\u78E8\u3002\u4E00\u8F6E\uFF0C\u53C8\u4E00\u8F6E\u3002",
         at: S8_A(5660),
         stagger: 1,
-        style: { position: "absolute", left: 0, right: 0, top: 882, textAlign: "center", ...TYPE.H2, fontSize: 29, color: C.stone, opacity: 1 - dim }
+        style: { position: "absolute", left: 0, right: 0, top: 882, textAlign: "center", ...TYPE.H2, fontSize: 29, color: C.stone, opacity: 1 - dim, zIndex: 20 }
       }
     ),
-    climaxScrim > 0 && /* @__PURE__ */ (0,jsx_runtime.jsx)("div", { style: {
+    climax > 0 && /* @__PURE__ */ (0,jsx_runtime.jsx)("div", { style: {
       position: "absolute",
       inset: 0,
+      zIndex: 28,
       pointerEvents: "none",
-      background: `radial-gradient(ellipse 80% 50% at 50% 48%, rgba(243,238,228,${climaxScrim * 1.15}) 0%, rgba(243,238,228,${climaxScrim * 0.8}) 55%, rgba(243,238,228,0) 100%)`
+      background: `radial-gradient(ellipse 85% 60% at 50% 48%, rgba(243,238,228,${0.97 * climax}) 0%, rgba(243,238,228,${0.92 * climax}) 58%, rgba(243,238,228,${0.65 * climax}) 100%)`
     } }),
-    f >= S8_A(6010) && /* @__PURE__ */ (0,jsx_runtime.jsxs)("div", { style: { position: "absolute", left: 0, right: 0, top: 385, textAlign: "center" }, children: [
+    f >= S8_A(6010) && /* @__PURE__ */ (0,jsx_runtime.jsxs)("div", { style: { position: "absolute", left: 0, right: 0, top: 385, textAlign: "center", zIndex: 32 }, children: [
       /* @__PURE__ */ (0,jsx_runtime.jsx)(
         InkBleed,
         {
@@ -3133,7 +3217,7 @@ const S8 = () => {
       {
         text: "\u8BED\u4E49\u6536\u655B\uFF0C\u4E0D\u662F\u649E\u4E0A\u9650\u786C\u505C\u3002",
         at: S8_A(6060),
-        style: { position: "absolute", left: 0, right: 0, top: 560, textAlign: "center", ...TYPE.H2, fontSize: 32, color: C.stone }
+        style: { position: "absolute", left: 0, right: 0, top: 560, textAlign: "center", ...TYPE.H2, fontSize: 32, color: C.stone, zIndex: 32 }
       }
     )
   ] });
@@ -3160,195 +3244,400 @@ const TITLES = [
   "\u6309\u8282\u70B9\u8BBE\u63A8\u7406\u6863\u4F4D\u3002"
 ];
 const KICKS = ["RIGHT-CLICK", "WARM LOOP", "THINKING", "WRITER LOCK", "UNATTENDED", "PER-NODE EFFORT"];
+const STAGE_BADGES = [
+  "CANVAS // ON_EDGE_CONTEXT_MENU",
+  "PROTOCOL // PERSISTENT STDIO",
+  "STREAM // ITEM/REASONING/TEXTDELTA",
+  "OWNERSHIP // SINGLE-WRITER LOCK",
+  "POLICY // AUTO-APPROVE PERMISSIONS",
+  "CONFIG // EFFORT & STRENGTH MATRIX"
+];
+const MacroStage = ({
+  badge,
+  rightTag,
+  rightColor = C.celadon,
+  children
+}) => /* @__PURE__ */ (0,jsx_runtime.jsxs)("div", { style: {
+  position: "absolute",
+  left: 300,
+  top: 185,
+  width: 1320,
+  height: 530,
+  background: "rgba(250,247,241,0.92)",
+  border: `1px solid ${C.hairlineStrong}`,
+  borderRadius: 4,
+  boxShadow: "0 24px 60px rgba(42,31,18,0.085), inset 0 1px 0 rgba(255,255,255,0.7)",
+  overflow: "hidden",
+  backgroundImage: "radial-gradient(rgba(42,34,26,0.09) 0.75px, transparent 0.75px)",
+  backgroundSize: "24px 24px"
+}, children: [
+  /* @__PURE__ */ (0,jsx_runtime.jsxs)("div", { style: {
+    height: 44,
+    padding: "0 22px",
+    background: "rgba(245,240,230,0.9)",
+    borderBottom: `1px solid ${C.hairline}`,
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "space-between"
+  }, children: [
+    /* @__PURE__ */ (0,jsx_runtime.jsxs)("div", { style: { display: "flex", alignItems: "center", gap: 10 }, children: [
+      /* @__PURE__ */ (0,jsx_runtime.jsx)("span", { style: { width: 7, height: 7, borderRadius: 999, background: C.amber } }),
+      /* @__PURE__ */ (0,jsx_runtime.jsx)("span", { style: { fontFamily: FONT.mono, fontSize: 12, letterSpacing: "0.14em", color: C.stone }, children: badge })
+    ] }),
+    /* @__PURE__ */ (0,jsx_runtime.jsx)("span", { style: {
+      fontFamily: FONT.mono,
+      fontSize: 11,
+      fontWeight: 600,
+      letterSpacing: "0.1em",
+      color: rightColor,
+      border: `1px solid ${rightColor}`,
+      borderRadius: 2,
+      padding: "2px 10px",
+      background: "rgba(250,247,241,0.75)"
+    }, children: rightTag })
+  ] }),
+  /* @__PURE__ */ (0,jsx_runtime.jsx)("div", { style: { position: "relative", width: 1320, height: 486 }, children })
+] });
 const CardBody = ({ idx, local }) => {
   if (idx === 0) {
-    const b = makeBezier(540, 485, 1380, 545);
-    const menuIn = (0,esm.spring)({ frame: local - 10, fps: 60, config: SPRING_POP, durationInFrames: 16 });
+    const b = makeBezier(345, 240, 975, 240);
+    const menuIn = (0,esm.spring)({ frame: local - 8, fps: 60, config: SPRING_POP, durationInFrames: 16 });
     const clickDel = local >= 26 && local < 34;
     const dissolve = (0,esm.interpolate)(local, [34, 54], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
-    return /* @__PURE__ */ (0,jsx_runtime.jsxs)(jsx_runtime.Fragment, { children: [
-      /* @__PURE__ */ (0,jsx_runtime.jsxs)("svg", { width: 1920, height: 1080, style: { position: "absolute", inset: 0 }, children: [
-        dissolve < 1 && /* @__PURE__ */ (0,jsx_runtime.jsx)(Ribbon, { b, maxW: 8, opacity: 1 - dissolve }),
-        dissolve > 0 && Array.from({ length: 34 }).map((_, i) => {
-          const t = (i + 0.5) / 34;
-          const cx = 540 + 840 * t;
-          const cy = 485 + 60 * Math.sin(Math.PI * t);
+    return /* @__PURE__ */ (0,jsx_runtime.jsxs)(MacroStage, { badge: STAGE_BADGES[0], rightTag: dissolve > 0.3 ? "EDGE DELETED" : "EDGE SELECTED", rightColor: dissolve > 0.3 ? C.maple : C.amber, children: [
+      /* @__PURE__ */ (0,jsx_runtime.jsxs)("svg", { width: 1320, height: 486, style: { position: "absolute", inset: 0 }, children: [
+        dissolve < 1 && /* @__PURE__ */ (0,jsx_runtime.jsx)(Ribbon, { b, maxW: 9, trigger: true, opacity: 1 - dissolve }),
+        dissolve < 1 && /* @__PURE__ */ (0,jsx_runtime.jsx)("text", { x: 660, y: 206, textAnchor: "middle", fill: C.stone, fontSize: 15, fontFamily: FONT.mono, opacity: 1 - dissolve, children: "trigger:revise" }),
+        dissolve > 0 && Array.from({ length: 48 }).map((_, i) => {
+          const t = (i + 0.5) / 48;
+          const cx = 345 + 630 * t;
+          const cy = 240;
           return /* @__PURE__ */ (0,jsx_runtime.jsx)(
             "circle",
             {
-              cx: cx + ((0,esm.random)(`dx${i}`) - 0.5) * 130 * dissolve,
-              cy: cy - dissolve * 70 * (0,esm.random)(`dy${i}`),
-              r: 3.2,
-              fill: C.amber,
-              opacity: (1 - dissolve) * 0.85
+              cx: cx + ((0,esm.random)(`dx${i}`) - 0.5) * 140 * dissolve,
+              cy: cy + ((0,esm.random)(`dy${i}`) - 0.5) * 130 * dissolve,
+              r: 3.5,
+              fill: i % 3 === 0 ? C.maple : C.amber,
+              opacity: (1 - dissolve) * 0.9
             },
             i
           );
         })
       ] }),
+      /* @__PURE__ */ (0,jsx_runtime.jsx)(AgentNode, { x: 215, y: 240, label: "\u5BA1\u9605", vendor: "codex", status: "done", width: 235, scale: 1.12 }),
+      /* @__PURE__ */ (0,jsx_runtime.jsx)(AgentNode, { x: 1105, y: 240, label: "\u884C\u4E1A\u8C03\u7814", vendor: "antigravity", start: true, status: "idle", width: 235, scale: 1.12 }),
       menuIn > 0 && dissolve === 0 && /* @__PURE__ */ (0,jsx_runtime.jsxs)("div", { style: {
         position: "absolute",
-        left: 1005,
-        top: 475,
+        left: 690,
+        top: 235,
         transform: `scale(${menuIn}) translateY(${(1 - menuIn) * 4}px)`,
         transformOrigin: "top left",
-        background: "rgba(252,249,243,0.97)",
-        border: "1px solid rgba(34,29,24,0.13)",
-        borderRadius: 2,
-        boxShadow: "0 14px 36px rgba(42,31,18,0.09)",
-        padding: 4,
-        minWidth: 162
+        background: "rgba(252,249,243,0.98)",
+        border: "1px solid rgba(34,29,24,0.16)",
+        borderRadius: 3,
+        boxShadow: "0 16px 38px rgba(42,31,18,0.13)",
+        padding: 5,
+        width: 210
       }, children: [
-        /* @__PURE__ */ (0,jsx_runtime.jsx)("div", { style: { padding: "7px 12px", fontSize: 13, color: C.stone, fontFamily: FONT.sans }, children: "\u7F16\u8F91\u89E6\u53D1\u8BCD" }),
-        /* @__PURE__ */ (0,jsx_runtime.jsx)("div", { style: {
-          padding: "7px 12px",
-          fontSize: 13,
+        /* @__PURE__ */ (0,jsx_runtime.jsxs)("div", { style: { padding: "8px 12px", fontSize: 13.5, color: C.stone, fontFamily: FONT.sans, display: "flex", justifyContent: "space-between" }, children: [
+          /* @__PURE__ */ (0,jsx_runtime.jsx)("span", { children: "\u7F16\u8F91\u89E6\u53D1\u8BCD" }),
+          /* @__PURE__ */ (0,jsx_runtime.jsx)("span", { style: { fontFamily: FONT.mono, fontSize: 11, color: C.ash }, children: "E" })
+        ] }),
+        /* @__PURE__ */ (0,jsx_runtime.jsx)("div", { style: { padding: "8px 12px", fontSize: 13.5, color: C.stone, fontFamily: FONT.sans, borderBottom: `1px solid ${C.hairline}` }, children: "\u5207\u6362 complete / trigger" }),
+        /* @__PURE__ */ (0,jsx_runtime.jsxs)("div", { style: {
+          marginTop: 3,
+          padding: "8px 12px",
+          fontSize: 13.5,
           fontFamily: FONT.sans,
           fontWeight: 600,
           color: clickDel ? C.ivory : C.maple,
-          background: clickDel ? C.maple : "rgba(196,92,28,0.08)",
-          borderRadius: 1
-        }, children: "\u5220\u9664\u7BAD\u5934" })
-      ] })
+          background: clickDel ? C.maple : "rgba(196,92,28,0.1)",
+          borderRadius: 2,
+          display: "flex",
+          justifyContent: "space-between"
+        }, children: [
+          /* @__PURE__ */ (0,jsx_runtime.jsx)("span", { children: "\u5220\u9664\u7BAD\u5934" }),
+          /* @__PURE__ */ (0,jsx_runtime.jsx)("span", { style: { fontFamily: FONT.mono, fontSize: 11 }, children: "Del" })
+        ] })
+      ] }),
+      dissolve > 0.35 && /* @__PURE__ */ (0,jsx_runtime.jsx)("div", { style: {
+        position: "absolute",
+        left: "50%",
+        bottom: 42,
+        transform: "translateX(-50%)",
+        background: C.ink,
+        color: C.ivory,
+        fontFamily: FONT.mono,
+        fontSize: 13,
+        padding: "7px 18px",
+        borderRadius: 2,
+        opacity: Math.min(1, (dissolve - 0.35) * 3)
+      }, children: "\u2713 \u5DF2\u79FB\u9664\u56DE\u73AF\u8FDE\u7EBF \xB7 \u753B\u5E03\u81EA\u52A8\u6301\u4E45\u5316" })
     ] });
   }
   if (idx === 1) {
-    const v1 = (0,esm.interpolate)(local, [4, 34], [0, 2], { easing: EASE_OUT, extrapolateLeft: "clamp", extrapolateRight: "clamp" });
-    const v2 = (0,esm.interpolate)(local, [8, 38], [0, 1.2], { easing: EASE_OUT, extrapolateLeft: "clamp", extrapolateRight: "clamp" });
-    const b = makeBezier(440, 685, 1480, 685);
-    return /* @__PURE__ */ (0,jsx_runtime.jsxs)(jsx_runtime.Fragment, { children: [
-      /* @__PURE__ */ (0,jsx_runtime.jsx)("div", { style: { position: "absolute", left: 0, right: 0, top: 315, display: "flex", justifyContent: "center", gap: 140 }, children: [["codex \xB7 \u70ED\u6001", v1], ["dsh \xB7 \u70ED\u6001", v2]].map(([v, val]) => /* @__PURE__ */ (0,jsx_runtime.jsxs)("div", { style: { textAlign: "center" }, children: [
-        /* @__PURE__ */ (0,jsx_runtime.jsx)("div", { style: { fontFamily: FONT.mono, fontSize: 20, color: C.ash, letterSpacing: "0.1em", marginBottom: 8 }, children: v }),
-        /* @__PURE__ */ (0,jsx_runtime.jsxs)("div", { style: { fontFamily: FONT.mono, fontWeight: 600, fontSize: 116, color: C.ink, fontVariantNumeric: "tabular-nums" }, children: [
-          val.toFixed(1),
-          /* @__PURE__ */ (0,jsx_runtime.jsx)("span", { style: { fontSize: 44, color: C.ash }, children: "s / \u56DE\u5408" })
+    const v1 = (0,esm.interpolate)(local, [4, 32], [0, 2], { easing: EASE_OUT, extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+    const v2 = (0,esm.interpolate)(local, [8, 36], [0, 1.2], { easing: EASE_OUT, extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+    const barP = (0,esm.interpolate)(local, [6, 36], [0, 1], { easing: EASE_OUT, extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+    const b = makeBezier(110, 415, 1210, 415);
+    return /* @__PURE__ */ (0,jsx_runtime.jsxs)(MacroStage, { badge: STAGE_BADGES[1], rightTag: "PID REUSED \xB7 0 COLD RESTARTS", rightColor: C.celadon, children: [
+      /* @__PURE__ */ (0,jsx_runtime.jsx)("div", { style: { position: "absolute", left: 0, right: 0, top: 44, display: "flex", justifyContent: "center", gap: 150 }, children: [
+        { name: "codex \xB7 app-server", val: v1, color: C.amber, delta: "\u5BF9\u6BD4\u51B7\u542F\u52A8 exec 83s+\uFF08\u63D0\u901F 40\xD7\uFF09" },
+        { name: "dsh \xB7 ACP profile", val: v2, color: C.celadon, delta: "\u540C\u8FDE\u63A5\u591A\u8F6E\u590D\u7528\uFF08\u96F6\u50F5\u5C38\u5B50\u8FDB\u7A0B\uFF09" }
+      ].map((m) => /* @__PURE__ */ (0,jsx_runtime.jsxs)("div", { style: { textAlign: "center", width: 470 }, children: [
+        /* @__PURE__ */ (0,jsx_runtime.jsx)("div", { style: { fontFamily: FONT.mono, fontSize: 16, color: C.ash, letterSpacing: "0.1em", marginBottom: 6 }, children: m.name }),
+        /* @__PURE__ */ (0,jsx_runtime.jsxs)("div", { style: { fontFamily: FONT.mono, fontWeight: 600, fontSize: 108, color: C.ink, lineHeight: 1.05, fontVariantNumeric: "tabular-nums" }, children: [
+          m.val.toFixed(1),
+          /* @__PURE__ */ (0,jsx_runtime.jsx)("span", { style: { fontSize: 38, color: C.ash }, children: "s / \u56DE\u5408" })
+        ] }),
+        /* @__PURE__ */ (0,jsx_runtime.jsx)("div", { style: { marginTop: 10, fontFamily: FONT.sans, fontSize: 14.5, color: C.stone }, children: m.delta })
+      ] }, m.name)) }),
+      /* @__PURE__ */ (0,jsx_runtime.jsxs)("div", { style: { position: "absolute", left: 130, right: 130, top: 282, display: "flex", flexDirection: "column", gap: 12 }, children: [
+        /* @__PURE__ */ (0,jsx_runtime.jsxs)("div", { style: { display: "flex", alignItems: "center", gap: 14 }, children: [
+          /* @__PURE__ */ (0,jsx_runtime.jsx)("span", { style: { width: 145, fontFamily: FONT.mono, fontSize: 12.5, color: C.ash }, children: "OLD \xB7 COLD SPAWN" }),
+          /* @__PURE__ */ (0,jsx_runtime.jsx)("div", { style: { flex: 1, height: 12, background: "rgba(28,25,23,0.08)", borderRadius: 2, overflow: "hidden" }, children: /* @__PURE__ */ (0,jsx_runtime.jsx)("div", { style: { width: `${88 * barP}%`, height: "100%", background: "rgba(143,134,124,0.45)" } }) }),
+          /* @__PURE__ */ (0,jsx_runtime.jsx)("span", { style: { width: 76, textAlign: "right", fontFamily: FONT.mono, fontSize: 13, color: C.ash, textDecoration: "line-through" }, children: "83.0s" })
+        ] }),
+        /* @__PURE__ */ (0,jsx_runtime.jsxs)("div", { style: { display: "flex", alignItems: "center", gap: 14 }, children: [
+          /* @__PURE__ */ (0,jsx_runtime.jsx)("span", { style: { width: 145, fontFamily: FONT.mono, fontSize: 12.5, color: C.maple, fontWeight: 600 }, children: "TRIGGER \xB7 WARM" }),
+          /* @__PURE__ */ (0,jsx_runtime.jsx)("div", { style: { flex: 1, height: 12, background: "rgba(28,25,23,0.08)", borderRadius: 2, overflow: "hidden" }, children: /* @__PURE__ */ (0,jsx_runtime.jsx)("div", { style: { width: `${5.5 * barP}%`, height: "100%", background: `linear-gradient(90deg, ${C.amber}, ${C.celadon})` } }) }),
+          /* @__PURE__ */ (0,jsx_runtime.jsx)("span", { style: { width: 76, textAlign: "right", fontFamily: FONT.mono, fontSize: 13, color: C.celadon, fontWeight: 600 }, children: "1.2\u20132.0s" })
         ] })
-      ] }, v)) }),
-      /* @__PURE__ */ (0,jsx_runtime.jsx)("svg", { width: 1920, height: 1080, style: { position: "absolute", inset: 0 }, children: /* @__PURE__ */ (0,jsx_runtime.jsx)(Ribbon, { b, progress: (0,esm.interpolate)(local, [0, 40], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }), maxW: 3.6, trigger: true }) })
+      ] }),
+      /* @__PURE__ */ (0,jsx_runtime.jsxs)("svg", { width: 1320, height: 486, style: { position: "absolute", inset: 0, pointerEvents: "none" }, children: [
+        /* @__PURE__ */ (0,jsx_runtime.jsx)(Ribbon, { b, progress: barP, maxW: 4, trigger: true }),
+        /* @__PURE__ */ (0,jsx_runtime.jsx)(Comet, { b, t: local % 36 / 36, size: 4.5 }),
+        /* @__PURE__ */ (0,jsx_runtime.jsx)(Comet, { b, t: (local + 18) % 36 / 36, size: 4, tint: "celadon" })
+      ] })
     ] });
   }
   if (idx === 2) {
-    const lines = ["\u25B8 \u5BA1\u8BFB\u7B2C 4 \u8282\u8BBA\u636E\u2026\u2026", "\u25B8 \u5BF9\u6BD4\u524D\u4E24\u8F6E\u610F\u89C1", "\u2026 thinking", "\u25B8 \u68C0\u67E5\u5F15\u7528\u4E00\u81F4\u6027", "\u25B8 \u5F52\u7EB3\u65B0\u589E\u5EFA\u8BAE 0 \u6761", "\u2026 thinking", "\u25B8 \u51C6\u5907\u7ED3\u8BBA"];
-    const off = Math.floor(local / 2);
-    const vis = Array.from({ length: 6 }).map((_, i) => lines[(off + i) % lines.length]);
-    return /* @__PURE__ */ (0,jsx_runtime.jsxs)("div", { style: { position: "absolute", left: 600, top: 285, width: 720 }, children: [
-      /* @__PURE__ */ (0,jsx_runtime.jsxs)("div", { style: { display: "flex", justifyContent: "flex-end", gap: 12, marginBottom: 10, alignItems: "center" }, children: [
-        /* @__PURE__ */ (0,jsx_runtime.jsxs)("span", { style: { fontFamily: FONT.mono, fontSize: 15, color: C.amber, fontVariantNumeric: "tabular-nums" }, children: [
-          "\u601D\u8003\u4E2D \xB7 03:",
-          String(12 + Math.floor(local / 20)).padStart(2, "0")
-        ] }),
-        /* @__PURE__ */ (0,jsx_runtime.jsx)("span", { style: { fontFamily: FONT.mono, fontSize: 11, background: C.ink, color: C.ivory, padding: "2px 8px", borderRadius: 1 }, children: "MAX" })
+    const lines = [
+      "\u25B8 \u5BA1\u8BFB\u7B2C 4 \u8282\u8BBA\u636E\u94FE\u4E0E\u5B9E\u9A8C\u6837\u672C\u91CF\u2026\u2026",
+      "\u25B8 \u5BF9\u6BD4\u524D\u4E24\u8F6E\u5BA1\u7A3F\u610F\u89C1\uFF1A\u5DF2\u8986\u76D6 4/4 \u6838\u5FC3\u8D28\u7591",
+      "\u2026 thinking (effort=max \xB7 verifying citations)",
+      "\u25B8 \u68C0\u67E5\u4EE3\u7801\u5F15\u7528\u4E0E AGENTS.md \u5B9E\u8BC1\u6570\u636E\u4E00\u81F4\u6027",
+      "\u25B8 \u5F52\u7EB3\u672C\u8F6E\u65B0\u589E\u5B9E\u8D28\u5EFA\u8BAE\uFF1A0 \u6761",
+      "\u2026 thinking (convergence confidence: 0.96)",
+      "\u25B8 \u51C6\u5907\u8F93\u51FA\u7EC8\u6B62\u6807\u8BB0 [[trigger:break]]"
+    ];
+    const off = Math.floor(local / 3);
+    const vis = Array.from({ length: 7 }).map((_, i) => lines[(off + i) % lines.length]);
+    return /* @__PURE__ */ (0,jsx_runtime.jsxs)(MacroStage, { badge: STAGE_BADGES[2], rightTag: `\u601D\u8003\u4E2D \xB7 03:${String(12 + Math.floor(local / 20)).padStart(2, "0")} \xB7 MAX`, rightColor: C.amber, children: [
+      /* @__PURE__ */ (0,jsx_runtime.jsxs)("svg", { width: 1320, height: 486, style: { position: "absolute", inset: 0, pointerEvents: "none" }, children: [
+        /* @__PURE__ */ (0,jsx_runtime.jsx)(Ribbon, { b: makeBezier(360, 235, 495, 235), maxW: 3, trigger: true }),
+        /* @__PURE__ */ (0,jsx_runtime.jsx)(Comet, { b: makeBezier(360, 235, 495, 235), t: local % 24 / 24, size: 4 })
       ] }),
-      /* @__PURE__ */ (0,jsx_runtime.jsx)("div", { style: {
-        background: C.inset,
-        border: `1px solid ${C.hairline}`,
-        borderRadius: 2,
-        padding: "18px 22px",
-        fontFamily: FONT.mono,
-        fontSize: 16,
-        lineHeight: 2.05,
-        color: C.stone,
-        height: 265,
-        overflow: "hidden",
-        boxShadow: "0 12px 32px rgba(42,31,18,0.06)"
-      }, children: vis.map((l, i) => /* @__PURE__ */ (0,jsx_runtime.jsx)("div", { style: { opacity: 0.4 + i * 0.1 }, children: l }, i)) })
+      /* @__PURE__ */ (0,jsx_runtime.jsx)(AgentNode, { x: 220, y: 235, label: "\u603B\u7F16\u8F91 \xB7 \u7EC8\u5BA1", vendor: "codex", join: true, joinCount: "2/2", status: "running", width: 250, scale: 1.12, glowBoost: 1.35 }),
+      /* @__PURE__ */ (0,jsx_runtime.jsxs)("div", { style: { position: "absolute", left: 500, top: 44, width: 760 }, children: [
+        /* @__PURE__ */ (0,jsx_runtime.jsxs)("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }, children: [
+          /* @__PURE__ */ (0,jsx_runtime.jsx)("span", { style: { fontFamily: FONT.mono, fontSize: 13, color: C.ash }, children: "LIVE REASONING TAIL \xB7 1,482 TOKENS" }),
+          /* @__PURE__ */ (0,jsx_runtime.jsxs)("div", { style: { display: "flex", gap: 10, alignItems: "center" }, children: [
+            /* @__PURE__ */ (0,jsx_runtime.jsx)("span", { style: { fontFamily: FONT.mono, fontSize: 14, color: C.amber, fontWeight: 600 }, children: "\u25CF STREAMING" }),
+            /* @__PURE__ */ (0,jsx_runtime.jsx)("span", { style: { fontFamily: FONT.mono, fontSize: 11.5, background: C.ink, color: C.ivory, padding: "2px 9px", borderRadius: 2 }, children: "MAX" })
+          ] })
+        ] }),
+        /* @__PURE__ */ (0,jsx_runtime.jsx)("div", { style: {
+          background: C.inset,
+          border: `1px solid ${C.hairlineStrong}`,
+          borderRadius: 3,
+          padding: "18px 22px",
+          fontFamily: FONT.mono,
+          fontSize: 15.5,
+          lineHeight: 2.15,
+          color: C.stone,
+          height: 355,
+          overflow: "hidden"
+        }, children: vis.map((l, i) => /* @__PURE__ */ (0,jsx_runtime.jsx)("div", { style: {
+          opacity: 0.38 + i * 0.1,
+          color: i === 6 ? C.ink : C.stone,
+          fontWeight: i === 6 ? 600 : 400,
+          background: i === 6 ? "rgba(224,142,44,0.12)" : "transparent",
+          padding: i === 6 ? "0 8px" : "0",
+          margin: i === 6 ? "0 -8px" : "0",
+          borderRadius: 2
+        }, children: l }, i)) })
+      ] })
     ] });
   }
   if (idx === 3) {
     const fail = (0,esm.interpolate)(local, [6, 18], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
-    const shake = local >= 18 && local < 34 ? Math.sin(local * 2.2) * 3.5 * (1 - (local - 18) / 16) : 0;
-    return /* @__PURE__ */ (0,jsx_runtime.jsxs)("div", { style: { position: "absolute", inset: 0, transform: `translateX(${shake}px)` }, children: [
-      /* @__PURE__ */ (0,jsx_runtime.jsx)(AgentNode, { x: 960, y: 425, label: "\u63A5\u53E3\u6587\u6863\u81EA\u52A8\u751F\u6210 \xB7 demo", vendor: "dsh", status: fail > 0.5 ? "failed" : "queued", width: 320, ports: false, scale: 1.15 }),
+    const shake = local >= 18 && local < 34 ? Math.sin(local * 2.4) * 4 * (1 - (local - 18) / 16) : 0;
+    return /* @__PURE__ */ (0,jsx_runtime.jsxs)(MacroStage, { badge: STAGE_BADGES[3], rightTag: fail > 0.5 ? "FAIL-FAST \xB7 0.18s" : "PROBING LOCK\u2026", rightColor: fail > 0.5 ? C.maple : C.ochre, children: [
+      /* @__PURE__ */ (0,jsx_runtime.jsxs)("div", { style: {
+        position: "absolute",
+        left: 100,
+        top: 82,
+        width: 370,
+        height: 225,
+        background: C.card,
+        border: `1.5px solid ${C.hairlineStrong}`,
+        borderRadius: 3,
+        boxShadow: "0 12px 28px rgba(42,31,18,0.08)",
+        overflow: "hidden"
+      }, children: [
+        /* @__PURE__ */ (0,jsx_runtime.jsxs)("div", { style: { padding: "10px 14px", borderBottom: `1px solid ${C.hairline}`, display: "flex", alignItems: "center", justifyContent: "space-between" }, children: [
+          /* @__PURE__ */ (0,jsx_runtime.jsx)("span", { style: { fontFamily: FONT.mono, fontSize: 12, color: C.ash }, children: "DSH \xB7 \u684C\u9762\u7248" }),
+          /* @__PURE__ */ (0,jsx_runtime.jsx)("span", { style: { fontFamily: FONT.mono, fontSize: 10.5, color: C.maple, background: "rgba(196,92,28,0.1)", padding: "2px 7px", borderRadius: 2 }, children: "ACTIVE WRITER" })
+        ] }),
+        /* @__PURE__ */ (0,jsx_runtime.jsxs)("div", { style: { padding: 18 }, children: [
+          /* @__PURE__ */ (0,jsx_runtime.jsx)("div", { style: { fontFamily: FONT.serif, fontSize: 17, fontWeight: 700, color: C.ink, marginBottom: 10 }, children: "\u63A5\u53E3\u6587\u6863\u81EA\u52A8\u751F\u6210 \xB7 demo" }),
+          /* @__PURE__ */ (0,jsx_runtime.jsxs)("div", { style: { fontFamily: FONT.mono, fontSize: 12, color: C.ash, lineHeight: 1.8 }, children: [
+            /* @__PURE__ */ (0,jsx_runtime.jsx)("div", { children: "lock: .session_locks/demo.lock" }),
+            /* @__PURE__ */ (0,jsx_runtime.jsx)("div", { style: { color: C.maple }, children: "owner: desktop-window (exclusive)" })
+          ] })
+        ] })
+      ] }),
+      /* @__PURE__ */ (0,jsx_runtime.jsxs)("svg", { width: 1320, height: 486, style: { position: "absolute", inset: 0, pointerEvents: "none" }, children: [
+        /* @__PURE__ */ (0,jsx_runtime.jsx)("line", { x1: 475, y1: 194, x2: 795, y2: 194, stroke: fail > 0.5 ? C.maple : C.ash, strokeWidth: 2.2, strokeDasharray: "6 6" }),
+        fail > 0.5 && /* @__PURE__ */ (0,jsx_runtime.jsxs)("g", { children: [
+          /* @__PURE__ */ (0,jsx_runtime.jsx)("rect", { x: 578, y: 177, width: 114, height: 34, rx: 2, fill: C.maple }),
+          /* @__PURE__ */ (0,jsx_runtime.jsx)("text", { x: 635, y: 199, textAnchor: "middle", fill: C.ivory, fontSize: 12.5, fontWeight: 600, fontFamily: FONT.mono, children: "LOCKED \xD7" })
+        ] })
+      ] }),
+      /* @__PURE__ */ (0,jsx_runtime.jsx)("div", { style: { position: "absolute", inset: 0, transform: `translateX(${shake}px)` }, children: /* @__PURE__ */ (0,jsx_runtime.jsx)(AgentNode, { x: 1e3, y: 194, label: "\u63A5\u53E3\u6587\u6863\u81EA\u52A8\u751F\u6210 \xB7 demo", vendor: "dsh", status: fail > 0.5 ? "failed" : "queued", width: 325, ports: false, scale: 1.12 }) }),
       fail > 0.5 && /* @__PURE__ */ (0,jsx_runtime.jsxs)("div", { style: {
         position: "absolute",
-        left: "50%",
-        top: 525,
-        transform: "translateX(-50%)",
-        width: 470,
+        left: 100,
+        right: 100,
+        bottom: 52,
         background: "rgba(196,92,28,0.09)",
-        border: "1px solid rgba(196,92,28,0.38)",
-        borderRadius: 2,
-        padding: "13px 18px",
+        border: "1.5px solid rgba(196,92,28,0.42)",
+        borderRadius: 3,
+        padding: "16px 24px",
         display: "flex",
-        gap: 12,
+        gap: 16,
         alignItems: "center",
-        justifyContent: "center",
+        justifyContent: "space-between",
         opacity: fail
       }, children: [
-        /* @__PURE__ */ (0,jsx_runtime.jsx)("span", { style: { fontFamily: FONT.mono, fontSize: 14, fontWeight: 700, color: C.maple, border: `1px solid ${C.maple}`, padding: "1px 6px", borderRadius: 2 }, children: "LOCK" }),
-        /* @__PURE__ */ (0,jsx_runtime.jsx)("span", { style: { fontFamily: FONT.sans, fontSize: 16.5, color: C.maple, fontWeight: 500 }, children: "\u8BE5\u4F1A\u8BDD\u6B63\u5728\u684C\u9762\u7248\u4E2D\u6253\u5F00\u2014\u2014\u5DF2\u5FEB\u901F\u5931\u8D25" })
+        /* @__PURE__ */ (0,jsx_runtime.jsxs)("div", { style: { display: "flex", alignItems: "center", gap: 14 }, children: [
+          /* @__PURE__ */ (0,jsx_runtime.jsx)("span", { style: { fontFamily: FONT.mono, fontSize: 13.5, fontWeight: 700, color: C.ivory, background: C.maple, padding: "3px 9px", borderRadius: 2 }, children: "WRITER LOCK" }),
+          /* @__PURE__ */ (0,jsx_runtime.jsx)("span", { style: { fontFamily: FONT.sans, fontSize: 18, color: C.maple, fontWeight: 600 }, children: "\u8BE5\u4F1A\u8BDD\u6B63\u5728\u684C\u9762\u7248\u4E2D\u6253\u5F00\u2014\u2014\u5DF2\u5FEB\u901F\u5931\u8D25\uFF0C\u62D2\u7EDD\u6302\u6B7B" })
+        ] }),
+        /* @__PURE__ */ (0,jsx_runtime.jsx)("span", { style: { fontFamily: FONT.mono, fontSize: 12.5, color: C.stone }, children: "\u5173\u95ED\u684C\u9762\u6807\u7B7E\u540E\u91CD\u8BD5" })
       ] })
     ] });
   }
   if (idx === 4) {
-    const stampIn = (0,esm.spring)({ frame: local - 16, fps: 60, config: SPRING_POP, durationInFrames: 20 });
-    return /* @__PURE__ */ (0,jsx_runtime.jsx)("div", { style: { position: "absolute", left: "50%", top: 345, transform: "translateX(-50%)" }, children: /* @__PURE__ */ (0,jsx_runtime.jsxs)("div", { style: {
-      width: 620,
+    const stampIn = (0,esm.spring)({ frame: local - 14, fps: 60, config: SPRING_POP, durationInFrames: 20 });
+    return /* @__PURE__ */ (0,jsx_runtime.jsx)(MacroStage, { badge: STAGE_BADGES[4], rightTag: stampIn > 0.5 ? "AUTO-APPROVED \xB7 0ms" : "PERMISSION REQUEST", rightColor: stampIn > 0.5 ? C.maple : C.amber, children: /* @__PURE__ */ (0,jsx_runtime.jsxs)("div", { style: {
+      position: "absolute",
+      left: 170,
+      right: 170,
+      top: 56,
       background: C.card,
-      border: `1px solid ${C.hairline}`,
-      borderRadius: 2,
-      boxShadow: "0 14px 36px rgba(42,31,18,0.09)",
-      padding: "26px 30px",
-      position: "relative"
+      border: `1px solid ${C.hairlineStrong}`,
+      borderRadius: 3,
+      boxShadow: "0 16px 40px rgba(42,31,18,0.09)",
+      padding: "28px 34px"
     }, children: [
-      /* @__PURE__ */ (0,jsx_runtime.jsxs)("div", { style: { fontFamily: FONT.sans, fontSize: 20, color: C.ink, marginBottom: 18 }, children: [
-        "\u5141\u8BB8\u6267\u884C ",
-        /* @__PURE__ */ (0,jsx_runtime.jsx)("code", { style: { fontFamily: FONT.mono, background: C.parchment, padding: "2px 8px", borderRadius: 2 }, children: "npm test" }),
-        "\uFF1F"
+      /* @__PURE__ */ (0,jsx_runtime.jsxs)("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }, children: [
+        /* @__PURE__ */ (0,jsx_runtime.jsx)("span", { style: { fontFamily: FONT.mono, fontSize: 12.5, color: C.ash, letterSpacing: "0.1em" }, children: "REVERSE JSON-RPC // SESSION/REQUEST_PERMISSION" }),
+        /* @__PURE__ */ (0,jsx_runtime.jsx)("span", { style: { fontFamily: FONT.mono, fontSize: 12, color: C.stone, background: C.parchment, padding: "3px 10px", borderRadius: 2 }, children: "cwd: D:\\demo\\paper-loop" })
       ] }),
-      /* @__PURE__ */ (0,jsx_runtime.jsxs)("div", { style: { display: "flex", gap: 12 }, children: [
-        /* @__PURE__ */ (0,jsx_runtime.jsx)("span", { style: { border: `1px solid ${C.hairlineStrong}`, borderRadius: 2, padding: "7px 18px", fontSize: 14.5, color: C.stone }, children: "\u5141\u8BB8" }),
-        /* @__PURE__ */ (0,jsx_runtime.jsx)("span", { style: { border: `1px solid ${C.hairlineStrong}`, borderRadius: 2, padding: "7px 18px", fontSize: 14.5, color: C.stone }, children: "\u62D2\u7EDD" })
+      /* @__PURE__ */ (0,jsx_runtime.jsx)("div", { style: { fontFamily: FONT.sans, fontSize: 22, fontWeight: 600, color: C.ink, marginBottom: 14 }, children: "Agent \u8BF7\u6C42\u5728\u5F53\u524D\u5DE5\u4F5C\u533A\u6267\u884C\u547D\u4EE4\uFF1A" }),
+      /* @__PURE__ */ (0,jsx_runtime.jsxs)("div", { style: {
+        background: "#221E1B",
+        color: C.ivory,
+        fontFamily: FONT.mono,
+        fontSize: 17,
+        padding: "14px 18px",
+        borderRadius: 3,
+        marginBottom: 22
+      }, children: [
+        /* @__PURE__ */ (0,jsx_runtime.jsx)("span", { style: { color: C.ash }, children: "$ " }),
+        "npm test -- --run"
+      ] }),
+      /* @__PURE__ */ (0,jsx_runtime.jsxs)("div", { style: { display: "flex", gap: 14, alignItems: "center" }, children: [
+        /* @__PURE__ */ (0,jsx_runtime.jsx)("span", { style: { background: C.ink, color: C.ivory, borderRadius: 2, padding: "8px 22px", fontSize: 15, fontWeight: 600 }, children: "\u5141\u8BB8\u6267\u884C" }),
+        /* @__PURE__ */ (0,jsx_runtime.jsx)("span", { style: { border: `1px solid ${C.hairlineStrong}`, borderRadius: 2, padding: "8px 22px", fontSize: 15, color: C.ash }, children: "\u62D2\u7EDD" }),
+        /* @__PURE__ */ (0,jsx_runtime.jsx)("span", { style: { marginLeft: "auto", fontFamily: FONT.mono, fontSize: 13, color: C.celadon }, children: stampIn > 0.5 ? "\u2713 \u5DF2\u6309\u65E0\u4EBA\u503C\u5B88\u7B56\u7565\u653E\u884C\uFF0C\u6D41\u7A0B\u96F6\u963B\u585E" : "\u7B49\u5F85\u7B56\u7565\u5E94\u7B54\u2026" })
       ] }),
       stampIn > 0 && /* @__PURE__ */ (0,jsx_runtime.jsx)("div", { style: {
         position: "absolute",
-        right: 26,
-        top: 32,
-        padding: "8px 20px",
-        border: `3px solid ${C.maple}`,
+        right: 42,
+        top: 92,
+        padding: "10px 26px",
+        border: `3.5px solid ${C.maple}`,
         borderRadius: 4,
         color: C.maple,
+        background: "rgba(250,247,241,0.88)",
         fontFamily: FONT.serif,
-        fontWeight: 700,
-        fontSize: 30,
-        letterSpacing: "0.1em",
-        transform: `scale(${1.3 - 0.3 * stampIn}) rotate(${-4 * stampIn}deg)`,
+        fontWeight: 900,
+        fontSize: 38,
+        letterSpacing: "0.12em",
+        transform: `scale(${1.35 - 0.35 * stampIn}) rotate(${-5 * stampIn}deg)`,
         opacity: stampIn
       }, children: "\u81EA\u52A8\u6279\u51C6" })
     ] }) });
   }
-  return /* @__PURE__ */ (0,jsx_runtime.jsx)("div", { style: { position: "absolute", left: 0, right: 0, top: 315, display: "flex", justifyContent: "center", gap: 220 }, children: [
-    { label: "\u5FAA\u73AF\u5BA1\u9605\u8282\u70B9", vendor: "codex", effort: "effort: medium", strong: false, sweep: 52, boost: 0.85 },
-    { label: "\u91CD\u4EFB\u52A1\u67B6\u6784\u8282\u70B9", vendor: "antigravity", effort: "strength: max", strong: true, sweep: 118, boost: 1.65 }
-  ].map((n, i) => /* @__PURE__ */ (0,jsx_runtime.jsxs)("div", { style: { textAlign: "center" }, children: [
-    /* @__PURE__ */ (0,jsx_runtime.jsx)("div", { style: { position: "relative", width: 280, height: 130 }, children: /* @__PURE__ */ (0,jsx_runtime.jsx)(
+  return /* @__PURE__ */ (0,jsx_runtime.jsx)(MacroStage, { badge: STAGE_BADGES[5], rightTag: "CODEX + ANTIGRAVITY V0.2.1", rightColor: C.trust, children: /* @__PURE__ */ (0,jsx_runtime.jsx)("div", { style: { position: "absolute", inset: "38px 70px", display: "flex", gap: 56, alignItems: "stretch" }, children: [
+    {
+      title: "\u9AD8\u9891\u5FAA\u73AF\u8282\u70B9 \xB7 \u63A7\u901F\u9632\u653E\u5927",
+      label: "\u5FAA\u73AF\u5BA1\u9605\u8282\u70B9",
+      vendor: "codex",
+      tiers: ["low", "medium", "high", "max"],
+      active: "medium",
+      note: "effort: medium \xB7 ~2.0s / \u56DE\u5408 \xB7 \u907F\u514D 6 \u8F6E\u5FAA\u73AF\u8017\u65F6\u7206\u70B8",
+      strong: false,
+      sweep: 52,
+      boost: 0.85
+    },
+    {
+      title: "\u91CD\u4EFB\u52A1\u67B6\u6784\u8282\u70B9 \xB7 \u6DF1\u5EA6\u63A8\u7406",
+      label: "\u91CD\u4EFB\u52A1\u67B6\u6784\u8282\u70B9",
+      vendor: "antigravity",
+      tiers: ["low", "medium", "high", "xhigh", "max"],
+      active: "max",
+      note: "claude-opus-5-5-max \xB7 \u5F3A\u5149\u6655\u6C89\u7A33\u626B\u5149 \xB7 \u5173\u952E\u51B3\u7B56\u5168\u706B\u529B",
+      strong: true,
+      sweep: 118,
+      boost: 1.75
+    }
+  ].map((col, i) => /* @__PURE__ */ (0,jsx_runtime.jsxs)("div", { style: {
+    flex: 1,
+    background: C.card,
+    border: `1px solid ${col.strong ? "rgba(224,142,44,0.45)" : C.hairline}`,
+    borderRadius: 3,
+    padding: "22px 26px",
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "center",
+    boxShadow: col.strong ? "0 14px 36px rgba(224,142,44,0.12)" : "0 8px 24px rgba(42,31,18,0.05)"
+  }, children: [
+    /* @__PURE__ */ (0,jsx_runtime.jsx)("div", { style: { fontFamily: FONT.mono, fontSize: 12.5, letterSpacing: "0.1em", color: col.strong ? C.maple : C.ash, marginBottom: 18 }, children: col.title }),
+    /* @__PURE__ */ (0,jsx_runtime.jsx)("div", { style: { position: "relative", width: 320, height: 125 }, children: /* @__PURE__ */ (0,jsx_runtime.jsx)(
       AgentNode,
       {
-        x: 140,
-        y: 65,
-        label: n.label,
-        vendor: n.vendor,
+        x: 160,
+        y: 62,
+        label: col.label,
+        vendor: col.vendor,
         status: "running",
-        width: 255,
+        width: 265,
         ports: false,
-        sweepPeriod: n.sweep,
-        glowBoost: n.boost,
-        scale: 1.1
+        sweepPeriod: col.sweep,
+        glowBoost: col.boost,
+        scale: 1.15
       }
     ) }),
-    /* @__PURE__ */ (0,jsx_runtime.jsx)("div", { style: {
-      marginTop: 22,
-      display: "inline-block",
-      fontFamily: FONT.mono,
-      fontSize: 19,
-      fontWeight: n.strong ? 600 : 500,
-      color: n.strong ? C.amber : C.ash,
-      background: n.strong ? "rgba(224,142,44,0.08)" : "transparent",
-      border: `1px solid ${n.strong ? C.amber : C.hairlineStrong}`,
-      borderRadius: 2,
-      padding: "6px 18px"
-    }, children: n.effort })
-  ] }, i)) });
+    /* @__PURE__ */ (0,jsx_runtime.jsx)("div", { style: { display: "flex", gap: 8, marginTop: 22 }, children: col.tiers.map((tier) => {
+      const isAct = tier === col.active;
+      return /* @__PURE__ */ (0,jsx_runtime.jsx)("span", { style: {
+        fontFamily: FONT.mono,
+        fontSize: 13.5,
+        fontWeight: isAct ? 700 : 500,
+        padding: "5px 12px",
+        borderRadius: 2,
+        color: isAct ? col.strong ? C.ivory : C.ink : C.ash,
+        background: isAct ? col.strong ? C.amber : C.parchment : "transparent",
+        border: `1px solid ${isAct ? col.strong ? C.amber : C.ink : C.hairline}`
+      }, children: tier }, tier);
+    }) }),
+    /* @__PURE__ */ (0,jsx_runtime.jsx)("div", { style: { marginTop: 20, fontFamily: FONT.sans, fontSize: 14, color: C.stone, textAlign: "center" }, children: col.note })
+  ] }, i)) }) });
 };
 const S9 = () => {
   const f = (0,esm.useCurrentFrame)();
@@ -3386,9 +3675,9 @@ const S9 = () => {
         justifyContent: "center",
         gap: 18,
         opacity: 1 - rise
-      }, children: TITLES.map((t, i) => /* @__PURE__ */ (0,jsx_runtime.jsx)("div", { style: {
-        width: 132,
-        height: 74,
+      }, children: TITLES.map((_, i) => /* @__PURE__ */ (0,jsx_runtime.jsx)("div", { style: {
+        width: 148,
+        height: 82,
         background: C.card,
         border: `1px solid ${C.hairline}`,
         borderRadius: 2,
@@ -3397,8 +3686,8 @@ const S9 = () => {
         alignItems: "center",
         justifyContent: "center",
         fontFamily: FONT.mono,
-        fontSize: 10,
-        color: C.ash,
+        fontSize: 10.5,
+        color: C.stone,
         padding: 6,
         textAlign: "center"
       }, children: KICKS[i] }, i)) })
@@ -3414,7 +3703,7 @@ const S9 = () => {
     /* @__PURE__ */ (0,jsx_runtime.jsx)(CanvasBg, {}),
     /* @__PURE__ */ (0,jsx_runtime.jsxs)("div", { style: { position: "absolute", inset: 0, transform: `translate(${tx}px, ${ty}px)` }, children: [
       /* @__PURE__ */ (0,jsx_runtime.jsx)(CardBody, { idx: cardIdx, local }),
-      /* @__PURE__ */ (0,jsx_runtime.jsx)("div", { style: { position: "absolute", left: 0, right: 0, top: 800, textAlign: "center" }, children: /* @__PURE__ */ (0,jsx_runtime.jsx)("div", { style: { ...TYPE.H1, fontSize: 54, color: C.ink }, children: TITLES[cardIdx] }) }),
+      /* @__PURE__ */ (0,jsx_runtime.jsx)("div", { style: { position: "absolute", left: 0, right: 0, top: 778, textAlign: "center" }, children: /* @__PURE__ */ (0,jsx_runtime.jsx)("div", { style: { ...TYPE.H1, fontSize: 56, color: C.ink }, children: TITLES[cardIdx] }) }),
       /* @__PURE__ */ (0,jsx_runtime.jsxs)("div", { style: { position: "absolute", left: 160, top: 96, ...TYPE.KICKER, color: C.amber }, children: [
         String(cardIdx + 1).padStart(2, "0"),
         " // ",
@@ -3447,17 +3736,17 @@ const ROAD = [
 const S10 = () => {
   const f = (0,esm.useCurrentFrame)();
   const ph1 = f < S10_A(6840);
-  const stepIn = (i) => (0,esm.spring)({ frame: f - i * 30, fps: 60, config: SPRING_SOFT, durationInFrames: 36 });
-  const typedLen = Math.max(0, Math.floor((f - S10_A(6720)) / 2));
+  const stepIn = (i) => (0,esm.spring)({ frame: f - i * 18, fps: 60, config: SPRING_SOFT, durationInFrames: 30 });
+  const typedLen = Math.max(0, Math.floor((f - S10_A(6660)) / 1.5));
   const cmd = "node e2e-verify.mjs";
-  const dotsLit = Math.max(0, Math.floor((f - S10_A(6774)) / 3));
-  const verifyDone = f >= S10_A(6820);
+  const dotsLit = Math.max(0, Math.floor((f - S10_A(6694)) / 2));
+  const verifyDone = f >= S10_A(6726);
   const ph2 = f >= S10_A(6840) && f < S10_A(7020);
-  const roadP = (0,esm.interpolate)(f - S10_A(6840), [0, 30], [0, 1], { easing: EASE_OUT, extrapolateLeft: "clamp", extrapolateRight: "clamp" });
-  const roadNodeIn = (i) => (0,esm.spring)({ frame: f - S10_A(6840) - 10 - i * 30, fps: 60, config: SPRING_POP, durationInFrames: 26 });
+  const roadP = (0,esm.interpolate)(f - S10_A(6840), [0, 28], [0, 1], { easing: EASE_OUT, extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  const roadNodeIn = (i) => (0,esm.spring)({ frame: f - S10_A(6840) - 8 - i * 26, fps: 60, config: SPRING_POP, durationInFrames: 24 });
   const ph2out = (0,esm.interpolate)(f, [S10_A(7e3), S10_A(7020)], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
   const ph3 = f >= S10_A(7020);
-  const converge = (0,esm.interpolate)(f, [S10_A(7020), S10_A(7050)], [0, 1], { easing: EASE_OUT, extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  const converge = (0,esm.interpolate)(f, [S10_A(7020), S10_A(7052)], [0, 1], { easing: EASE_OUT, extrapolateLeft: "clamp", extrapolateRight: "clamp" });
   const underline = makeBezier(670, 558, 1250, 558);
   const fadeOut = (0,esm.interpolate)(f, [S10_A(7180), S10_A(7200)], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
   return /* @__PURE__ */ (0,jsx_runtime.jsxs)("div", { style: { position: "absolute", inset: 0 }, children: [
@@ -3476,38 +3765,40 @@ const S10 = () => {
           /* @__PURE__ */ (0,jsx_runtime.jsx)("div", { style: { fontFamily: FONT.sans, fontSize: 16, color: C.ash, marginTop: 10, lineHeight: 1.65 }, children: s.sub })
         ] }, i);
       }) }),
-      f >= S10_A(6720) && /* @__PURE__ */ (0,jsx_runtime.jsxs)("div", { style: {
+      f >= S10_A(6655) && /* @__PURE__ */ (0,jsx_runtime.jsxs)("div", { style: {
         position: "absolute",
         left: "50%",
-        top: 675,
+        top: 665,
         transform: "translateX(-50%)",
-        width: 820,
+        width: 840,
         background: "#221E1B",
         borderRadius: 6,
-        padding: "18px 26px",
-        boxShadow: "0 18px 44px rgba(42,31,18,0.2)"
+        padding: "20px 28px",
+        boxShadow: "0 18px 44px rgba(42,31,18,0.2)",
+        opacity: (0,esm.interpolate)(f - S10_A(6655), [0, 10], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" })
       }, children: [
-        /* @__PURE__ */ (0,jsx_runtime.jsxs)("div", { style: { fontFamily: FONT.mono, fontSize: 17, color: C.ivory }, children: [
+        /* @__PURE__ */ (0,jsx_runtime.jsxs)("div", { style: { fontFamily: FONT.mono, fontSize: 17.5, color: C.ivory }, children: [
           /* @__PURE__ */ (0,jsx_runtime.jsx)("span", { style: { color: C.ash }, children: "$ " }),
           cmd.slice(0, typedLen),
           typedLen < cmd.length && /* @__PURE__ */ (0,jsx_runtime.jsx)("span", { style: { display: "inline-block", width: 8, height: 15, background: C.amber, verticalAlign: -2, opacity: Math.floor(f / 15) % 2 ? 1 : 0.2 } })
         ] }),
         typedLen >= cmd.length && /* @__PURE__ */ (0,jsx_runtime.jsxs)(jsx_runtime.Fragment, { children: [
-          /* @__PURE__ */ (0,jsx_runtime.jsxs)("div", { style: { display: "flex", gap: 7, marginTop: 14, alignItems: "center" }, children: [
+          /* @__PURE__ */ (0,jsx_runtime.jsxs)("div", { style: { display: "flex", gap: 7, marginTop: 15, alignItems: "center" }, children: [
             Array.from({ length: 15 }).map((_, i) => /* @__PURE__ */ (0,jsx_runtime.jsx)("span", { style: {
-              width: 9,
-              height: 9,
+              width: 9.5,
+              height: 9.5,
               borderRadius: 9999,
-              background: i < dotsLit ? C.celadon : "rgba(250,247,241,0.15)"
+              background: i < dotsLit ? C.celadon : "rgba(250,247,241,0.15)",
+              boxShadow: i < dotsLit ? "0 0 6px rgba(94,139,116,0.6)" : "none"
             } }, i)),
-            verifyDone && /* @__PURE__ */ (0,jsx_runtime.jsx)("span", { style: { fontFamily: FONT.mono, fontSize: 15, color: C.celadon, marginLeft: 14 }, children: "codex 8/8 \xB7 dsh 7/7 \xB7 15/15 \u2713" })
+            verifyDone && /* @__PURE__ */ (0,jsx_runtime.jsx)("span", { style: { fontFamily: FONT.mono, fontSize: 15.5, fontWeight: 600, color: C.celadon, marginLeft: 14 }, children: "codex 8/8 \xB7 dsh 7/7 \xB7 15/15 \u2713" })
           ] }),
           verifyDone && /* @__PURE__ */ (0,jsx_runtime.jsxs)("div", { style: {
-            marginTop: 9,
+            marginTop: 10,
             fontFamily: FONT.mono,
-            fontSize: 13.5,
-            color: "rgba(250,247,241,0.68)",
-            opacity: (0,esm.interpolate)(f - S10_A(6820), [0, 12], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" })
+            fontSize: 14,
+            color: "rgba(250,247,241,0.78)",
+            opacity: (0,esm.interpolate)(f - S10_A(6732), [0, 12], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" })
           }, children: [
             /* @__PURE__ */ (0,jsx_runtime.jsx)("span", { style: { color: C.trust }, children: "\u25CF" }),
             " devin acp \xB7 antigravity sidecar (trigger-bridge) \xB7 ready \u2713"
@@ -3561,11 +3852,15 @@ const S10 = () => {
       /* @__PURE__ */ (0,jsx_runtime.jsxs)("svg", { width: 1920, height: 1080, style: { position: "absolute", inset: 0 }, children: [
         converge < 1 && Array.from({ length: 12 }).map((_, i) => {
           const ang = i / 12 * Math.PI * 2;
-          const sx = 960 + Math.cos(ang) * 1100;
-          const sy = 540 + Math.sin(ang) * 700;
-          const ex = 670 + (1250 - 670) * (i / 12);
+          const sx = 960 + Math.cos(ang) * 1080;
+          const sy = 540 + Math.sin(ang) * 680;
+          const ex = 670 + (1250 - 670) * (i / 11);
           const b = makeBezier(sx, sy, ex, 558);
-          return /* @__PURE__ */ (0,jsx_runtime.jsx)(Ribbon, { b, progress: converge, maxW: 2.2, color: i % 4 === 3 ? "celadon" : "amber", opacity: 0.5 * (1 - converge) }, i);
+          const isCel = i % 4 === 3;
+          return /* @__PURE__ */ (0,jsx_runtime.jsxs)("g", { children: [
+            /* @__PURE__ */ (0,jsx_runtime.jsx)(Ribbon, { b, progress: converge, maxW: 2.8, color: isCel ? "celadon" : "amber", opacity: 0.85 * (1 - converge * 0.78) }),
+            /* @__PURE__ */ (0,jsx_runtime.jsx)(Comet, { b, t: converge, size: 4.2, tint: isCel ? "celadon" : "amber" })
+          ] }, i);
         }),
         /* @__PURE__ */ (0,jsx_runtime.jsx)(Ribbon, { b: underline, progress: (0,esm.interpolate)(f - S10_A(7050), [0, 24], [0, 1], { easing: EASE_OUT, extrapolateLeft: "clamp", extrapolateRight: "clamp" }), maxW: 3.4, widthScale: 1.3 })
       ] }),
@@ -3666,7 +3961,7 @@ const V0 = () => {
     /* @__PURE__ */ (0,jsx_runtime.jsx)(NightBg, { grid: true }),
     /* @__PURE__ */ (0,jsx_runtime.jsx)("div", { style: { position: "absolute", inset: 0, transform: `scale(${camScale})` }, children: wins.map((w, i) => {
       const p = (0,esm.interpolate)(f - w.at, [0, 20], [0, 1], { easing: EASE_OUT, extrapolateLeft: "clamp", extrapolateRight: "clamp" });
-      return /* @__PURE__ */ (0,jsx_runtime.jsx)("div", { style: { opacity: p * 0.55 }, children: /* @__PURE__ */ (0,jsx_runtime.jsx)(
+      return /* @__PURE__ */ (0,jsx_runtime.jsx)("div", { style: { opacity: p * 0.58 }, children: /* @__PURE__ */ (0,jsx_runtime.jsx)(
         NightTerminal,
         {
           x: w.x,
@@ -3740,7 +4035,7 @@ const V1 = () => {
   return /* @__PURE__ */ (0,jsx_runtime.jsxs)("div", { style: { position: "absolute", inset: 0 }, children: [
     /* @__PURE__ */ (0,jsx_runtime.jsx)(NightBg, { grid: false }),
     /* @__PURE__ */ (0,jsx_runtime.jsx)("div", { style: { position: "absolute", left: SAFE_L, top: 245, ...TYPE.KICKER, fontSize: 20, color: C.amber }, children: "01 // \u590D\u5236\u7C98\u8D34\u5730\u72F1" }),
-    /* @__PURE__ */ (0,jsx_runtime.jsx)("svg", { width: 1080, height: 1920, style: { position: "absolute", inset: 0 }, children: past.slice(-14).map((t, i) => {
+    /* @__PURE__ */ (0,jsx_runtime.jsx)("svg", { width: 1080, height: 1920, style: { position: "absolute", inset: 0 }, children: past.slice(-16).map((t, i) => {
       const pts = [];
       for (let k = 0; k <= 12; k++) {
         const p = k / 12;
@@ -3748,7 +4043,7 @@ const V1 = () => {
         const jy = ((0,esm.random)(`vscy${t}_${k}`) - 0.5) * 10;
         pts.push(`${SAFE_CX + jx},${540 + p * 540 + jy}`);
       }
-      return /* @__PURE__ */ (0,jsx_runtime.jsx)("polyline", { points: pts.join(" "), fill: "none", stroke: C.scribble, strokeWidth: 1.3 }, t);
+      return /* @__PURE__ */ (0,jsx_runtime.jsx)("polyline", { points: pts.join(" "), fill: "none", stroke: "rgba(250,247,241,0.22)", strokeWidth: 1.8 }, t);
     }) }),
     /* @__PURE__ */ (0,jsx_runtime.jsx)(NightTerminal, { x: SAFE_CX, y: 530, w: 680, h: 290, vendor: "codex", lines: Math.floor(f / 10) + 6, selectedLine: cDown ? 2 : -1 }),
     /* @__PURE__ */ (0,jsx_runtime.jsx)(NightTerminal, { x: SAFE_CX, y: 1100, w: 680, h: 290, vendor: "devin", lines: Math.floor(f / 10) + 9, shakeX: vDown ? Math.sin(since * 3) * 4 : 0 }),
@@ -3788,9 +4083,9 @@ const V1 = () => {
 const V2 = () => {
   const f = (0,esm.useCurrentFrame)();
   const shot = { p0: [SAFE_CX, 280], p1: [SAFE_CX - 160, 720], p2: [SAFE_CX + 160, 1080], p3: [SAFE_CX, 1480] };
-  const underline = makeBezier(SAFE_CX - 230, 975, SAFE_CX + 230, 975);
+  const underline = makeBezier(SAFE_CX - 235, 925, SAFE_CX + 235, 925);
   const drawP = (0,esm.interpolate)(f, [0, 18], [0, 1], { easing: EASE_OUT, extrapolateLeft: "clamp", extrapolateRight: "clamp" });
-  const contract = (0,esm.interpolate)(f, [72, 102], [0, 1], { easing: EASE_INOUT, extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  const contract = (0,esm.interpolate)(f, [46, 72], [0, 1], { easing: EASE_INOUT, extrapolateLeft: "clamp", extrapolateRight: "clamp" });
   const lerp = (a, b2, t) => a + (b2 - a) * t;
   const b = contract > 0 ? {
     p0: [lerp(shot.p0[0], underline.p0[0], contract), lerp(shot.p0[1], underline.p0[1], contract)],
@@ -3800,54 +4095,60 @@ const V2 = () => {
   } : shot;
   const seeds = [];
   for (let i = 0; i < 7; i++) seeds.push(bez(shot.p0, shot.p1, shot.p2, shot.p3, i / 6));
-  const revealR = (i) => (0,esm.interpolate)(f - 6 - i * 2, [0, 56], [0, 2600], { easing: EASE_OUT, extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  const revealR = (i) => (0,esm.interpolate)(f - 6 - i * 2, [0, 52], [0, 2600], { easing: EASE_OUT, extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  const breatheW = 3.8 + 0.9 * (0.5 + 0.5 * Math.sin(f / 45 * Math.PI * 2));
   return /* @__PURE__ */ (0,jsx_runtime.jsxs)("div", { style: { position: "absolute", inset: 0 }, children: [
     /* @__PURE__ */ (0,jsx_runtime.jsx)(CanvasBg, {}),
-    /* @__PURE__ */ (0,jsx_runtime.jsxs)("div", { style: { position: "absolute", left: SAFE_L, width: SAFE_W, top: 685, textAlign: "center" }, children: [
+    /* @__PURE__ */ (0,jsx_runtime.jsxs)("div", { style: { position: "absolute", left: SAFE_L, width: SAFE_W, top: 635, textAlign: "center" }, children: [
       /* @__PURE__ */ (0,jsx_runtime.jsx)("div", { style: {
         ...TYPE.KICKER,
         fontSize: 18,
         color: C.maple,
-        marginBottom: 14,
-        opacity: (0,esm.interpolate)(f, [90, 110], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" })
+        marginBottom: 16,
+        opacity: (0,esm.interpolate)(f, [84, 102], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" })
       }, children: "MULTI-AGENT ORCHESTRATION // \u5F00\u6E90" }),
-      /* @__PURE__ */ (0,jsx_runtime.jsx)(
+      f >= 72 && /* @__PURE__ */ (0,jsx_runtime.jsx)(
         TrackIn,
         {
-          at: 80,
-          dur: 45,
-          from: 0.28,
+          at: 72,
+          dur: 38,
+          from: 0.26,
           to: 0.06,
-          style: { fontFamily: FONT.serif, fontWeight: 700, fontSize: 162, lineHeight: 1.05, color: C.ink },
+          style: { fontFamily: FONT.serif, fontWeight: 700, fontSize: 158, lineHeight: 1.05, color: C.ink },
           children: "Trigger"
         }
       )
     ] }),
-    f >= 120 && /* @__PURE__ */ (0,jsx_runtime.jsxs)("div", { style: { position: "absolute", left: SAFE_L, width: SAFE_W, top: 1030, textAlign: "center" }, children: [
+    f >= 96 && /* @__PURE__ */ (0,jsx_runtime.jsxs)("div", { style: { position: "absolute", left: SAFE_L, width: SAFE_W, top: 982, textAlign: "center" }, children: [
       /* @__PURE__ */ (0,jsx_runtime.jsx)(
         InkBleed,
         {
           text: "\u628A agent \u7684\u771F\u5B9E\u4F1A\u8BDD\uFF0C",
-          at: 120,
+          at: 96,
           accent: "\u771F\u5B9E\u4F1A\u8BDD",
-          style: { ...TYPE.H1, fontSize: 58, color: C.ink, lineHeight: 1.3 }
+          stagger: 1,
+          charDur: 12,
+          style: { ...TYPE.H1, fontSize: 58, color: C.ink, lineHeight: 1.32 }
         }
       ),
       /* @__PURE__ */ (0,jsx_runtime.jsx)(
         InkBleed,
         {
           text: "\u4E32\u6210\u6D41\u6C34\u7EBF\u3002",
-          at: 136,
-          style: { ...TYPE.H1, fontSize: 58, color: C.ink, lineHeight: 1.3 }
+          at: 112,
+          stagger: 1,
+          charDur: 12,
+          style: { ...TYPE.H1, fontSize: 58, color: C.ink, lineHeight: 1.32 }
         }
       ),
       /* @__PURE__ */ (0,jsx_runtime.jsx)(
         InkBleed,
         {
-          text: "devin \xB7 codex \xB7 DeepSeek \xB7 antigravity",
-          at: 165,
+          text: "DEVIN \xB7 CODEX \xB7 DEEPSEEK \xB7 ANTIGRAVITY",
+          at: 130,
           stagger: 1,
-          style: { marginTop: 22, ...TYPE.KICKER, fontSize: 18, color: C.ash }
+          charDur: 8,
+          style: { marginTop: 26, ...TYPE.KICKER, fontSize: 18, color: C.ash }
         }
       )
     ] }),
@@ -3864,18 +4165,25 @@ const V2 = () => {
         ] })
       ] }),
       /* @__PURE__ */ (0,jsx_runtime.jsx)("rect", { width: 1080, height: 1920, fill: C.night, mask: "url(#revealMaskV2)" }),
-      /* @__PURE__ */ (0,jsx_runtime.jsx)(Ribbon, { b, progress: drawP, maxW: 4.4 }),
+      /* @__PURE__ */ (0,jsx_runtime.jsx)(Ribbon, { b, progress: drawP, maxW: contract >= 1 ? breatheW : 4.4 }),
       drawP < 1 && /* @__PURE__ */ (0,jsx_runtime.jsx)(Comet, { b, t: drawP, size: 5.5 })
     ] }),
     f < 2 && /* @__PURE__ */ (0,jsx_runtime.jsx)("div", { style: { position: "absolute", inset: 0, background: C.ivory, opacity: 0.3 } })
   ] });
 };
+const V3_STREAM_FULL = STREAM_PAYMENT + "\n\u2713 \u5DF2\u5199\u5165 src/payment/retry.ts \xB7 12 tests passed";
 const V3 = () => {
   const f = (0,esm.useCurrentFrame)();
   const splitIn = (0,esm.interpolate)(f, [0, 20], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
-  const chars = Math.floor(Math.max(0, f - 24) / 1.8);
+  const chars = Math.floor(Math.max(0, f - 20) / 1.9);
+  const doneRun = f >= 295;
   const syncB = { p0: [SAFE_CX, 815], p1: [SAFE_CX, 900], p2: [SAFE_CX, 960], p3: [SAFE_CX, 1020] };
-  const cometT = (f - 24) % 60 / 60;
+  const cometT = (f - 20) % 52 / 52;
+  const ph3 = f >= 340;
+  const veil = (0,esm.interpolate)(f, [340, 354], [0, 0.86], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  const strike1 = (0,esm.interpolate)(f, [352, 366], [0, 1], { easing: EASE_OUT, extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  const strike2 = (0,esm.interpolate)(f, [374, 388], [0, 1], { easing: EASE_OUT, extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  const finalIn = (0,esm.interpolate)(f, [402, 422], [0, 1], { easing: EASE_OUT, extrapolateLeft: "clamp", extrapolateRight: "clamp" });
   return /* @__PURE__ */ (0,jsx_runtime.jsxs)("div", { style: { position: "absolute", inset: 0 }, children: [
     /* @__PURE__ */ (0,jsx_runtime.jsx)(CanvasBg, {}),
     /* @__PURE__ */ (0,jsx_runtime.jsx)("div", { style: { position: "absolute", left: SAFE_L, width: SAFE_W, top: 245, textAlign: "center" }, children: /* @__PURE__ */ (0,jsx_runtime.jsx)(
@@ -3887,17 +4195,17 @@ const V3 = () => {
         style: { ...TYPE.H0, fontSize: 70, color: C.ink }
       }
     ) }),
-    /* @__PURE__ */ (0,jsx_runtime.jsx)("div", { style: { position: "absolute", left: SAFE_CX, top: 560, transform: "scale(1.55)", transformOrigin: "center center" }, children: /* @__PURE__ */ (0,jsx_runtime.jsx)(
+    /* @__PURE__ */ (0,jsx_runtime.jsx)("div", { style: { position: "absolute", left: SAFE_CX, top: 555, transform: "scale(1.52)", transformOrigin: "center center" }, children: /* @__PURE__ */ (0,jsx_runtime.jsx)(
       AgentNode,
       {
         x: 0,
         y: 0,
         label: "\u91CD\u6784\u652F\u4ED8\u6A21\u5757\u7684\u91CD\u8BD5\u903B\u8F91",
         vendor: "devin",
-        status: "running",
-        tail: STREAM_PAYMENT,
+        status: doneRun ? "done" : "running",
+        tail: V3_STREAM_FULL,
         tailChars: chars,
-        tailHeight: 135,
+        tailHeight: 145,
         width: 295
       }
     ) }),
@@ -3909,23 +4217,78 @@ const V3 = () => {
       width: `${splitIn * SAFE_W}px`,
       background: C.hairlineStrong
     } }),
-    f >= 24 && /* @__PURE__ */ (0,jsx_runtime.jsxs)("svg", { width: 1080, height: 1920, style: { position: "absolute", inset: 0, pointerEvents: "none" }, children: [
+    f >= 20 && !doneRun && /* @__PURE__ */ (0,jsx_runtime.jsxs)("svg", { width: 1080, height: 1920, style: { position: "absolute", inset: 0, pointerEvents: "none" }, children: [
       /* @__PURE__ */ (0,jsx_runtime.jsx)(Ribbon, { b: syncB, maxW: 2.2, opacity: 0.65 }),
       /* @__PURE__ */ (0,jsx_runtime.jsx)(Comet, { b: syncB, t: cometT, size: 4 })
     ] }),
-    /* @__PURE__ */ (0,jsx_runtime.jsx)(DesktopWindow, { x: SAFE_CX, y: 1255, w: 820, h: 430, title: "devin \xB7 \u684C\u9762\u7248", vendor: "devin", children: /* @__PURE__ */ (0,jsx_runtime.jsxs)("div", { style: { display: "flex", height: "100%" }, children: [
-      /* @__PURE__ */ (0,jsx_runtime.jsxs)("div", { style: { width: 220, borderRight: `1px solid ${C.hairline}`, padding: 10 }, children: [
-        f >= 210 && /* @__PURE__ */ (0,jsx_runtime.jsxs)("div", { style: { background: "rgba(224,142,44,0.12)", borderRadius: 2, padding: "7px 8px", marginBottom: 6 }, children: [
+    /* @__PURE__ */ (0,jsx_runtime.jsx)(DesktopWindow, { x: SAFE_CX, y: 1240, w: 820, h: 420, title: "devin \xB7 \u684C\u9762\u7248", vendor: "devin", children: /* @__PURE__ */ (0,jsx_runtime.jsxs)("div", { style: { display: "flex", height: "100%" }, children: [
+      /* @__PURE__ */ (0,jsx_runtime.jsxs)("div", { style: { width: 225, borderRight: `1px solid ${C.hairline}`, padding: 10 }, children: [
+        f >= 150 && /* @__PURE__ */ (0,jsx_runtime.jsxs)("div", { style: {
+          transform: `translateY(${(0,esm.interpolate)(f - 150, [0, 18], [-18, 0], { easing: EASE_OUT, extrapolateLeft: "clamp", extrapolateRight: "clamp" })}px)`,
+          opacity: (0,esm.interpolate)(f - 150, [0, 18], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }),
+          background: "rgba(224,142,44,0.12)",
+          borderRadius: 2,
+          padding: "7px 8px",
+          marginBottom: 6
+        }, children: [
           /* @__PURE__ */ (0,jsx_runtime.jsx)("div", { style: { fontSize: 12, color: C.ink, fontWeight: 500 }, children: "Trigger \u521B\u5EFA \xB7 \u843D\u5730\u9875\u6587\u6848" }),
           /* @__PURE__ */ (0,jsx_runtime.jsx)("div", { style: { fontFamily: FONT.mono, fontSize: 9.5, color: C.amber }, children: "\u521A\u521A" })
         ] }),
-        /* @__PURE__ */ (0,jsx_runtime.jsxs)("div", { style: { background: C.inset, boxShadow: `inset 2px 0 0 ${C.maple}`, borderRadius: 2, padding: "7px 8px" }, children: [
+        /* @__PURE__ */ (0,jsx_runtime.jsxs)("div", { style: { background: C.inset, boxShadow: `inset 2px 0 0 ${doneRun ? C.celadon : C.maple}`, borderRadius: 2, padding: "7px 8px" }, children: [
           /* @__PURE__ */ (0,jsx_runtime.jsx)("div", { style: { fontSize: 12, color: C.ink }, children: "\u91CD\u6784\u652F\u4ED8\u6A21\u5757\u7684\u91CD\u8BD5\u903B\u8F91" }),
-          /* @__PURE__ */ (0,jsx_runtime.jsx)("div", { style: { fontFamily: FONT.mono, fontSize: 9.5, color: C.ash }, children: "2\u5C0F\u65F6\u524D" })
+          /* @__PURE__ */ (0,jsx_runtime.jsx)("div", { style: { fontFamily: FONT.mono, fontSize: 9.5, color: doneRun ? C.celadon : C.ash }, children: doneRun ? "\u5DF2\u5B8C\u6210 \xB7 \u53EF\u968F\u65F6\u63A5\u7BA1" : "\u5B9E\u65F6\u540C\u6B65\u4E2D\u2026" })
         ] })
       ] }),
-      /* @__PURE__ */ (0,jsx_runtime.jsx)("div", { style: { flex: 1, padding: 16, fontFamily: FONT.mono, fontSize: 14, lineHeight: 1.85, color: C.stone, whiteSpace: "pre-wrap" }, children: STREAM_PAYMENT.slice(0, chars) })
-    ] }) })
+      /* @__PURE__ */ (0,jsx_runtime.jsxs)("div", { style: { flex: 1, padding: 16, fontFamily: FONT.mono, fontSize: 14, lineHeight: 1.85, color: C.stone, whiteSpace: "pre-wrap" }, children: [
+        V3_STREAM_FULL.slice(0, chars),
+        !doneRun && /* @__PURE__ */ (0,jsx_runtime.jsx)("span", { style: { display: "inline-block", width: 2, height: 14, background: C.amber, verticalAlign: -2, opacity: Math.floor(f / 15) % 2 ? 1 : 0.2 } })
+      ] })
+    ] }) }),
+    f >= 120 && !ph3 && /* @__PURE__ */ (0,jsx_runtime.jsx)("div", { style: { position: "absolute", left: SAFE_L, width: SAFE_W, top: 1480, textAlign: "center" }, children: /* @__PURE__ */ (0,jsx_runtime.jsx)(
+      InkBleed,
+      {
+        text: doneRun ? "\u8FD0\u884C\u7ED3\u675F\u81EA\u52A8\u5F52\u8FD8\uFF0C\u684C\u9762\u7248\u968F\u65F6\u63A5\u7BA1\u3002" : "\u4E0A\u4E0B\u6587\u3001\u8BB0\u5FC6\uFF0C\u5168\u90E8\u7EE7\u627F\u3002",
+        at: doneRun ? 295 : 120,
+        style: { ...TYPE.H2, fontSize: 30, color: doneRun ? C.celadon : C.stone }
+      },
+      doneRun ? "d" : "r"
+    ) }),
+    ph3 && /* @__PURE__ */ (0,jsx_runtime.jsxs)("div", { style: { position: "absolute", inset: 0, background: `rgba(243,238,228,${veil})`, zIndex: 20 }, children: [
+      [
+        { t: "\u4E0D\u662F\u622A\u56FE\u8BC6\u522B", s: strike1, at: 344, y: 780 },
+        { t: "\u4E0D\u662F\u526A\u8D34\u677F hack", s: strike2, at: 366, y: 885 }
+      ].map((item, i) => /* @__PURE__ */ (0,jsx_runtime.jsx)("div", { style: {
+        position: "absolute",
+        left: SAFE_L,
+        width: SAFE_W,
+        top: item.y,
+        textAlign: "center",
+        opacity: (0,esm.interpolate)(f - item.at, [0, 8], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }) * (1 - finalIn),
+        transform: `translateY(${-28 * finalIn}px)`
+      }, children: /* @__PURE__ */ (0,jsx_runtime.jsxs)("span", { style: { ...TYPE.H1, fontSize: 56, color: C.stone, position: "relative", display: "inline-block" }, children: [
+        item.t,
+        /* @__PURE__ */ (0,jsx_runtime.jsx)("span", { style: { position: "absolute", left: 0, top: "55%", height: 3.5, width: `${item.s * 100}%`, background: C.maple } })
+      ] }) }, i)),
+      finalIn > 0 && /* @__PURE__ */ (0,jsx_runtime.jsxs)("div", { style: {
+        position: "absolute",
+        left: SAFE_L,
+        width: SAFE_W,
+        top: 860,
+        textAlign: "center",
+        fontFamily: FONT.mono,
+        fontWeight: 700,
+        fontSize: 58,
+        color: C.ink,
+        opacity: finalIn,
+        transform: `scale(${0.92 + 0.08 * finalIn})`
+      }, children: [
+        "\u501F\u7528 ",
+        /* @__PURE__ */ (0,jsx_runtime.jsx)("span", { style: { color: C.maple }, children: "\u2192" }),
+        " \u7F16\u6392 ",
+        /* @__PURE__ */ (0,jsx_runtime.jsx)("span", { style: { color: C.maple }, children: "\u2192" }),
+        " \u5F52\u8FD8"
+      ] })
+    ] })
   ] });
 };
 const V4 = () => {
@@ -3939,7 +4302,7 @@ const V4 = () => {
   const eAB = { p0: [nx, 562], p1: [nx, 660], p2: [nx, 700], p3: [nx, 788] };
   const eBC = { p0: [nx, 872], p1: [nx, 970], p2: [nx, 1010], p3: [nx, 1098] };
   const eLoop = { p0: [nx + 130, 1140], p1: [860, 1140], p2: [860, 520], p3: [nx + 130, 520] };
-  const rounds = [{ s: 30, d: 120 }, { s: 150, d: 75 }, { s: 225, d: 55 }];
+  const rounds = [{ s: 25, d: 115 }, { s: 140, d: 75 }, { s: 215, d: 55 }];
   let rIdx = -1, ph = 0;
   for (let i = 0; i < rounds.length; i++) {
     if (f >= rounds[i].s && f < rounds[i].s + rounds[i].d) {
@@ -3949,10 +4312,10 @@ const V4 = () => {
     }
   }
   const doneRounds = rounds.filter((r) => f >= r.s + r.d).length;
-  const showBreak = f >= 310 && f < 440;
-  const broken = f >= 440;
-  const breakGap = (0,esm.interpolate)(f, [440, 480], [0, 0.5], { easing: EASE_OUT, extrapolateLeft: "clamp", extrapolateRight: "clamp" });
-  const detach = (0,esm.spring)({ frame: f - 310, fps: 60, config: SPRING_POP, durationInFrames: 22 });
+  const showBreak = f >= 300 && f < 435;
+  const broken = f >= 435;
+  const breakGap = (0,esm.interpolate)(f, [435, 478], [0, 0.5], { easing: EASE_OUT, extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  const detach = (0,esm.spring)({ frame: f - 300, fps: 60, config: SPRING_POP, durationInFrames: 22 });
   const stOf = (id) => {
     if (broken) return "done";
     if (rIdx < 0) return doneRounds > 0 ? "done" : "idle";
@@ -3963,6 +4326,19 @@ const V4 = () => {
   return /* @__PURE__ */ (0,jsx_runtime.jsxs)("div", { style: { position: "absolute", inset: 0 }, children: [
     /* @__PURE__ */ (0,jsx_runtime.jsx)(CanvasBg, {}),
     /* @__PURE__ */ (0,jsx_runtime.jsx)("div", { style: { position: "absolute", left: SAFE_L, top: 245, ...TYPE.KICKER, fontSize: 20, color: C.maple }, children: "02 // \u8BED\u4E49\u6536\u655B \xB7 \u81EA\u4E3B\u8DF3\u51FA" }),
+    !showBreak && !broken && rIdx >= 0 && /* @__PURE__ */ (0,jsx_runtime.jsxs)("div", { style: {
+      position: "absolute",
+      right: 140,
+      top: 325,
+      fontFamily: FONT.serif,
+      fontWeight: 900,
+      fontSize: 54,
+      color: C.ink
+    }, children: [
+      "\u7B2C ",
+      rIdx + 1,
+      " \u8F6E"
+    ] }),
     /* @__PURE__ */ (0,jsx_runtime.jsxs)("div", { style: { position: "absolute", inset: 0, filter: showBreak ? "blur(10px) brightness(0.75)" : void 0 }, children: [
       /* @__PURE__ */ (0,jsx_runtime.jsxs)("svg", { width: 1080, height: 1920, style: { position: "absolute", inset: 0 }, children: [
         /* @__PURE__ */ (0,jsx_runtime.jsx)(Ribbon, { b: eAB, maxW: 3.5, color: "grey" }),
@@ -4006,47 +4382,181 @@ const V4 = () => {
       }, children: "[[trigger:break]]" }),
       /* @__PURE__ */ (0,jsx_runtime.jsx)("div", { style: { marginTop: 22, ...TYPE.H2, fontSize: 30, color: C.ink }, children: "\u5FAA\u73AF\u91CC\u7684\u8282\u70B9\u4F1A\u88AB\u81EA\u52A8\u6559\u4F1A\u8FD9\u4E2A\u8BCD" })
     ] }),
-    broken && /* @__PURE__ */ (0,jsx_runtime.jsx)("div", { style: { position: "absolute", left: SAFE_L, width: SAFE_W, top: 1330, textAlign: "center" }, children: /* @__PURE__ */ (0,jsx_runtime.jsx)(
-      InkBleed,
-      {
-        text: "\u5B83\u4EEC\u81EA\u5DF1\u89C9\u5F97\u591F\u4E86\uFF0C\u5C31\u505C\u3002",
-        at: 450,
-        accent: "\u5C31\u505C",
-        style: { ...TYPE.H1, fontSize: 62, color: C.ink }
-      }
-    ) })
+    broken && /* @__PURE__ */ (0,jsx_runtime.jsxs)("div", { style: { position: "absolute", left: SAFE_L, width: SAFE_W, top: 1320, textAlign: "center" }, children: [
+      /* @__PURE__ */ (0,jsx_runtime.jsx)(
+        InkBleed,
+        {
+          text: "\u5B83\u4EEC\u81EA\u5DF1\u89C9\u5F97\u591F\u4E86\uFF0C\u5C31\u505C\u3002",
+          at: 442,
+          accent: "\u5C31\u505C",
+          style: { ...TYPE.H1, fontSize: 60, color: C.ink }
+        }
+      ),
+      /* @__PURE__ */ (0,jsx_runtime.jsx)(
+        InkBleed,
+        {
+          text: "\u8BED\u4E49\u6536\u655B\uFF0C\u4E0D\u7528\u786C\u5199\u7EC8\u6B62\u6761\u4EF6\u3002",
+          at: 476,
+          style: { marginTop: 18, ...TYPE.H2, fontSize: 28, color: C.ash }
+        }
+      )
+    ] })
   ] });
 };
+const V5_VENDORS = [
+  { v: "devin", name: "DEVIN", proto: "ACP \xB7 devin acp", official: false },
+  { v: "codex", name: "CODEX", proto: "app-server \xB7 stdio JSON-RPC", official: false },
+  { v: "dsh", name: "DEEPSEEK", proto: "ACP \xB7 dsh --profile acp", official: false },
+  { v: "antigravity", name: "ANTIGRAVITY", proto: "sidecar \xB7 \u5B98\u65B9\u63D2\u4EF6\u6B63\u95E8", official: true }
+];
 const V5 = () => {
   const f = (0,esm.useCurrentFrame)();
-  const underline = makeBezier(SAFE_CX - 230, 915, SAFE_CX + 230, 915);
-  const fadeOut = (0,esm.interpolate)(f, [455, 480], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  const recapOut = (0,esm.interpolate)(f, [162, 186], [0, 1], { easing: EASE_INOUT, extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  const converge = (0,esm.interpolate)(f, [186, 224], [0, 1], { easing: EASE_OUT, extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  const underline = makeBezier(SAFE_CX - 235, 920, SAFE_CX + 235, 920);
+  const breatheW = 3.8 + 0.7 * (0.5 + 0.5 * Math.sin((f - 240) / 45 * Math.PI * 2));
+  const fadeOut = (0,esm.interpolate)(f, [465, 480], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
   return /* @__PURE__ */ (0,jsx_runtime.jsxs)("div", { style: { position: "absolute", inset: 0, opacity: 1 - fadeOut }, children: [
     /* @__PURE__ */ (0,jsx_runtime.jsx)(CanvasBg, {}),
-    /* @__PURE__ */ (0,jsx_runtime.jsx)("svg", { width: 1080, height: 1920, style: { position: "absolute", inset: 0 }, children: /* @__PURE__ */ (0,jsx_runtime.jsx)(Ribbon, { b: underline, progress: (0,esm.interpolate)(f, [15, 42], [0, 1], { easing: EASE_OUT, extrapolateLeft: "clamp", extrapolateRight: "clamp" }), maxW: 4 }) }),
-    /* @__PURE__ */ (0,jsx_runtime.jsx)("div", { style: { position: "absolute", left: SAFE_L, width: SAFE_W, top: 690, textAlign: "center" }, children: /* @__PURE__ */ (0,jsx_runtime.jsx)(
-      TrackIn,
-      {
-        at: 10,
-        dur: 35,
-        from: 0.25,
-        to: 0.06,
-        style: { fontFamily: FONT.serif, fontWeight: 700, fontSize: 158, lineHeight: 1.05, color: C.ink },
-        children: "Trigger"
-      }
-    ) }),
-    /* @__PURE__ */ (0,jsx_runtime.jsxs)("div", { style: {
+    recapOut < 1 && /* @__PURE__ */ (0,jsx_runtime.jsxs)("div", { style: {
       position: "absolute",
       left: SAFE_L,
       width: SAFE_W,
-      top: 970,
-      textAlign: "center",
-      opacity: (0,esm.interpolate)(f, [45, 65], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" })
+      top: 360,
+      opacity: 1 - recapOut,
+      transform: `translateY(${-45 * recapOut}px)`
     }, children: [
-      /* @__PURE__ */ (0,jsx_runtime.jsx)("div", { style: { ...TYPE.KICKER, fontSize: 18, color: C.ash, marginBottom: 24 }, children: "DEVIN \xB7 CODEX \xB7 DEEPSEEK \xB7 ANTIGRAVITY" }),
-      /* @__PURE__ */ (0,jsx_runtime.jsx)("div", { style: { fontFamily: FONT.mono, fontSize: 32, color: C.ink, fontWeight: 600 }, children: "github.com/Yfimar/Trigger" }),
-      /* @__PURE__ */ (0,jsx_runtime.jsx)("div", { style: { fontFamily: FONT.mono, fontSize: 20, color: C.amber, letterSpacing: "0.2em", marginTop: 18 }, children: "\u5F00\u6E90 \xB7 MIT \xB7 v0.2.1" }),
-      /* @__PURE__ */ (0,jsx_runtime.jsx)("div", { style: { fontFamily: FONT.sans, fontSize: 26, color: C.stone, marginTop: 46 }, children: "\u5B8C\u6574\u7248\u89C1 B \u7AD9 / YouTube" })
+      /* @__PURE__ */ (0,jsx_runtime.jsx)("div", { style: { ...TYPE.KICKER, fontSize: 19, color: C.maple, marginBottom: 18 }, children: "03 // FOUR CONTROL PLANES" }),
+      /* @__PURE__ */ (0,jsx_runtime.jsx)(
+        InkBleed,
+        {
+          text: "\u4E09\u5BB6\u534F\u8BAE\u9006\u5411\uFF0C",
+          at: 0,
+          accent: "\u9006\u5411",
+          stagger: 1,
+          charDur: 10,
+          style: { ...TYPE.H1, fontSize: 64, color: C.ink, lineHeight: 1.25 }
+        }
+      ),
+      /* @__PURE__ */ (0,jsx_runtime.jsx)(
+        InkBleed,
+        {
+          text: "\u7B2C\u56DB\u5BB6\u8D70\u5B98\u65B9\u6B63\u95E8\u3002",
+          at: 16,
+          accent: "\u5B98\u65B9\u6B63\u95E8",
+          accentColor: C.trust,
+          stagger: 1,
+          charDur: 10,
+          style: { ...TYPE.H1, fontSize: 64, color: C.ink, lineHeight: 1.25, marginBottom: 42 }
+        }
+      ),
+      /* @__PURE__ */ (0,jsx_runtime.jsx)("div", { style: { display: "flex", flexDirection: "column", gap: 18 }, children: V5_VENDORS.map((item, i) => {
+        const p = (0,esm.spring)({ frame: f - 24 - i * 16, fps: 60, config: SPRING_POP, durationInFrames: 24 });
+        return /* @__PURE__ */ (0,jsx_runtime.jsxs)("div", { style: {
+          transform: `translateX(${(1 - p) * 40}px) scale(${0.95 + 0.05 * p})`,
+          opacity: Math.min(1, p * 1.3),
+          background: C.card,
+          border: `1px solid ${item.official ? "rgba(94,139,116,0.45)" : C.hairline}`,
+          borderLeft: `4px solid ${item.official ? C.trust : C.vendor[item.v]}`,
+          borderRadius: 3,
+          padding: "20px 24px",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          boxShadow: "0 10px 26px rgba(42,31,18,0.06)"
+        }, children: [
+          /* @__PURE__ */ (0,jsx_runtime.jsxs)("div", { children: [
+            /* @__PURE__ */ (0,jsx_runtime.jsx)("div", { style: { fontFamily: FONT.mono, fontSize: 18, fontWeight: 700, color: item.official ? C.trust : C.ink }, children: item.name }),
+            /* @__PURE__ */ (0,jsx_runtime.jsx)("div", { style: { fontFamily: FONT.mono, fontSize: 15, color: C.stone, marginTop: 4 }, children: item.proto })
+          ] }),
+          /* @__PURE__ */ (0,jsx_runtime.jsx)("span", { style: {
+            fontFamily: FONT.mono,
+            fontSize: 13,
+            fontWeight: 600,
+            padding: "4px 12px",
+            borderRadius: 2,
+            color: item.official ? C.trust : C.maple,
+            border: `1px solid ${item.official ? C.trust : "rgba(196,92,28,0.4)"}`,
+            background: item.official ? "rgba(94,139,116,0.1)" : "rgba(196,92,28,0.07)"
+          }, children: item.official ? "TRUST BOUNDARY \u2713" : "PROTOCOL \u2713" })
+        ] }, item.v);
+      }) })
+    ] }),
+    f >= 186 && /* @__PURE__ */ (0,jsx_runtime.jsxs)(jsx_runtime.Fragment, { children: [
+      /* @__PURE__ */ (0,jsx_runtime.jsxs)("svg", { width: 1080, height: 1920, style: { position: "absolute", inset: 0, pointerEvents: "none" }, children: [
+        converge < 1 && Array.from({ length: 12 }).map((_, i) => {
+          const ang = i / 12 * Math.PI * 2;
+          const sx = SAFE_CX + Math.cos(ang) * 760;
+          const sy = 920 + Math.sin(ang) * 760;
+          const ex = SAFE_CX - 235 + 470 * (i / 11);
+          const b = makeBezier(sx, sy, ex, 920);
+          const isCel = i % 4 === 3;
+          return /* @__PURE__ */ (0,jsx_runtime.jsxs)("g", { children: [
+            /* @__PURE__ */ (0,jsx_runtime.jsx)(Ribbon, { b, progress: converge, maxW: 3, color: isCel ? "celadon" : "amber", opacity: 0.85 * (1 - converge * 0.78) }),
+            /* @__PURE__ */ (0,jsx_runtime.jsx)(Comet, { b, t: converge, size: 4.5, tint: isCel ? "celadon" : "amber" })
+          ] }, i);
+        }),
+        /* @__PURE__ */ (0,jsx_runtime.jsx)(
+          Ribbon,
+          {
+            b: underline,
+            progress: (0,esm.interpolate)(f - 216, [0, 24], [0, 1], { easing: EASE_OUT, extrapolateLeft: "clamp", extrapolateRight: "clamp" }),
+            maxW: f >= 240 ? breatheW : 4
+          }
+        )
+      ] }),
+      f >= 214 && /* @__PURE__ */ (0,jsx_runtime.jsx)("div", { style: { position: "absolute", left: SAFE_L, width: SAFE_W, top: 695, textAlign: "center" }, children: /* @__PURE__ */ (0,jsx_runtime.jsx)(
+        TrackIn,
+        {
+          at: 214,
+          dur: 34,
+          from: 0.25,
+          to: 0.06,
+          style: { fontFamily: FONT.serif, fontWeight: 700, fontSize: 158, lineHeight: 1.05, color: C.ink },
+          children: "Trigger"
+        }
+      ) }),
+      f >= 246 && /* @__PURE__ */ (0,jsx_runtime.jsxs)("div", { style: { position: "absolute", left: SAFE_L, width: SAFE_W, top: 975, textAlign: "center" }, children: [
+        /* @__PURE__ */ (0,jsx_runtime.jsx)("div", { style: {
+          ...TYPE.KICKER,
+          fontSize: 18,
+          color: C.ash,
+          marginBottom: 26,
+          opacity: (0,esm.interpolate)(f - 246, [0, 16], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" })
+        }, children: "DEVIN \xB7 CODEX \xB7 DEEPSEEK \xB7 ANTIGRAVITY" }),
+        /* @__PURE__ */ (0,jsx_runtime.jsx)("div", { style: {
+          fontFamily: FONT.mono,
+          fontSize: 32,
+          color: C.ink,
+          fontWeight: 600,
+          opacity: (0,esm.interpolate)(f - 266, [0, 16], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" })
+        }, children: "github.com/Yfimar/Trigger" }),
+        /* @__PURE__ */ (0,jsx_runtime.jsx)("div", { style: {
+          fontFamily: FONT.mono,
+          fontSize: 20,
+          color: C.amber,
+          letterSpacing: "0.2em",
+          marginTop: 18,
+          opacity: (0,esm.interpolate)(f - 282, [0, 16], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" })
+        }, children: "\u5F00\u6E90 \xB7 MIT \xB7 v0.2.1" }),
+        f >= 302 && /* @__PURE__ */ (0,jsx_runtime.jsx)(
+          InkBleed,
+          {
+            text: "Star \u4E00\u4E2A\uFF0C\u5C31\u5F53\u7ED9 agent \u4EEC\u968F\u4EFD\u5B50\u4E86\u3002",
+            at: 302,
+            stagger: 1,
+            charDur: 12,
+            style: { marginTop: 36, fontFamily: FONT.serif, fontSize: 28, color: C.stone }
+          }
+        ),
+        /* @__PURE__ */ (0,jsx_runtime.jsx)("div", { style: {
+          fontFamily: FONT.sans,
+          fontSize: 24,
+          color: C.ash,
+          marginTop: 34,
+          opacity: (0,esm.interpolate)(f - 332, [0, 16], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" })
+        }, children: "\u5B8C\u6574\u7248\u89C1 B \u7AD9 / YouTube" })
+      ] })
     ] })
   ] });
 };
@@ -46446,7 +46956,7 @@ addSequenceStackTraces(Folder);
 /******/ 	
 /******/ 	/* webpack/runtime/getFullHash */
 /******/ 	(() => {
-/******/ 		__webpack_require__.h = () => ("a1329873ca4e932e")
+/******/ 		__webpack_require__.h = () => ("764277e2eb1e866a")
 /******/ 	})();
 /******/ 	
 /******/ 	/* webpack/runtime/global */

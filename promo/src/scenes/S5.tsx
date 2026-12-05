@@ -90,17 +90,17 @@ export const S5: React.FC = () => {
         {inPh1 && morphT >= 1 && (
           <AgentNode x={900} y={470 - 4 + 4 * settle} label={CARD_TITLE} vendor="devin" status="idle" />
         )}
-
-        {/* S5-1 文案 */}
-        {f >= A(3300) && f < A(3480) && (
-          <>
-            <InkBleed text="你亲手养的会话，拖进画布就能编排。" at={A(3300)} accent="拖进画布"
-              style={{ position: 'absolute', right: 120, top: 185, textAlign: 'right', ...TYPE.H1, fontSize: 52, color: C.ink, width: 920 }} />
-            <InkBleed text="上下文、记忆，全部继承。" at={A(3380)}
-              style={{ position: 'absolute', right: 120, top: 266, textAlign: 'right', ...TYPE.H2, fontSize: 28, color: C.ash }} />
-          </>
-        )}
       </World>
+
+      {/* S5-1 文案置于 World 之外（屏幕空间固定定位，不受镜头 1.65× 缩放与平移影响，绝不撞顶栏/越界） */}
+      {inPh1 && f >= A(3300) && (
+        <div style={{ position: 'absolute', inset: 0, zIndex: 25, pointerEvents: 'none' }}>
+          <InkBleed text="你亲手养的会话，拖进画布就能编排。" at={A(3300)} accent="拖进画布"
+            style={{ position: 'absolute', right: 110, top: 175, textAlign: 'right', ...TYPE.H1, fontSize: 52, color: C.ink, width: 980 }} />
+          <InkBleed text="上下文、记忆，全部继承。" at={A(3380)}
+            style={{ position: 'absolute', right: 110, top: 258, textAlign: 'right', ...TYPE.H2, fontSize: 28, color: C.ash }} />
+        </div>
+      )}
 
       {/* -------- 阶段二：分屏双窗（严格标题/内容/底栏三段分离，零遮挡） -------- */}
       {f >= A(3480) && !ph3 && (

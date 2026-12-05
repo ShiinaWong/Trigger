@@ -6,7 +6,7 @@ import { World } from '../components/World';
 import { Ribbon, Comet, makeBezier, bez, BezierPts } from '../components/Ribbon';
 import { InkBleed, TrackIn } from '../components/text';
 
-// S3 · DROP · 光带破夜＋标题（v2 · 含 antigravity 副标语 + 精确字标/下划线间距，绝对 f1920–2400 → 局部 0–480）
+// S3 · DROP · 光带破夜＋标题（v2.1 · 收紧破夜后空画布：contract f75 / TrackIn f90，绝对 f1920–2400 → 局部 0–480）
 const A = (abs: number) => abs - 1920;
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -25,9 +25,9 @@ export const S3: React.FC = () => {
   shot.p1 = [700, 380]; shot.p2 = [1220, 700];
   const drawP = interpolate(f, [0, 18], [0, 1], { easing: EASE_OUT, extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
 
-  // 收短成 logo 下划线：y=602，位于 Trigger 下行部 (gg) 之下 42px，绝不穿透字标
+  // 收短成 logo 下划线：提前至 f75..105，消除破夜后 1.5s 空画布
   const underline = makeBezier(670, 602, 1250, 602);
-  const contract = interpolate(f, [110, 140], [0, 1], { easing: EASE_INOUT, extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
+  const contract = interpolate(f, [75, 105], [0, 1], { easing: EASE_INOUT, extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
   const ribbonB = contract > 0 ? lerpBez(shot, underline, contract) : shot;
 
   // 墨晕揭幕：f6-70，7 个种子点扩张圆
@@ -45,10 +45,8 @@ export const S3: React.FC = () => {
 
   return (
     <div style={{ position: 'absolute', inset: 0 }}>
-      {/* 宣纸层在下 */}
       <CanvasBg />
       <World scale={camScale}>
-        {/* logo 文案区 */}
         <div style={{
           position: 'absolute', inset: 0,
           transform: `translateY(${-24 * outro}px)`, opacity: 1 - outro,
@@ -56,21 +54,21 @@ export const S3: React.FC = () => {
           <div style={{
             position: 'absolute', left: 0, right: 0, top: 262, textAlign: 'center',
             ...TYPE.KICKER, color: C.maple,
-            opacity: interpolate(f - A(2100), [0, 20], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' }),
+            opacity: interpolate(f - 135, [0, 20], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' }),
           }}>MULTI-AGENT ORCHESTRATION // 开源</div>
 
-          <TrackIn at={A(2040)} dur={60} from={0.3} to={0.06}
+          <TrackIn at={90} dur={54} from={0.3} to={0.06}
             style={{
               position: 'absolute', left: 0, right: 0, top: 315, textAlign: 'center',
               fontFamily: FONT.serif, fontWeight: 700, fontSize: 196, lineHeight: 1.05, color: C.ink,
             }}>Trigger</TrackIn>
 
-          {f >= A(2160) && (
-            <InkBleed text="把 agent 的真实会话，串成流水线。" at={A(2160)} accent="真实会话"
+          {f >= 180 && (
+            <InkBleed text="把 agent 的真实会话，串成流水线。" at={180} accent="真实会话"
               style={{ position: 'absolute', left: 0, right: 0, top: 668, textAlign: 'center', ...TYPE.H1, fontSize: 64, color: C.ink }} />
           )}
-          {f >= A(2280) && (
-            <InkBleed text="devin · codex · DeepSeek · antigravity——它们还不知道自己被编排了。" at={A(2280)} stagger={1}
+          {f >= 270 && (
+            <InkBleed text="devin · codex · DeepSeek · antigravity——它们还不知道自己被编排了。" at={270} stagger={1}
               style={{ position: 'absolute', left: 0, right: 0, top: 778, textAlign: 'center', ...TYPE.H2, fontSize: 27, color: C.ash }} />
           )}
         </div>

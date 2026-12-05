@@ -27,7 +27,7 @@ const Scribble: React.FC<{ x0: number; y0: number; x1: number; y1: number; seed:
     const jy = (random(`${seed}jy${i}`) - 0.5) * 10;
     pts.push(`${x0 + (x1 - x0) * t + jx},${y0 + (y1 - y0) * t + jy - Math.sin(Math.PI * t) * arc}`);
   }
-  return <polyline points={pts.join(' ')} fill="none" stroke={C.scribble} strokeWidth={1.15} opacity={opacity} />;
+  return <polyline points={pts.join(' ')} fill="none" stroke="rgba(250,247,241,0.22)" strokeWidth={1.6} opacity={opacity} />;
 };
 
 type PressEv = { at: number; kind: 'C' | 'V'; from: number; to: number; flyDur: number };
@@ -277,10 +277,17 @@ export const S1: React.FC = () => {
         </div>
       </World>
 
-      {/* 冻结字幕 */}
+      {/* 冻结压暗托底 + 字幕（避免杂乱背景透字） */}
       {freeze && !shatter && (
-        <InkBleed text="还要自己记着，谁在等谁。" at={A(1206)} accent="谁在等谁"
-          style={{ position: 'absolute', left: 0, right: 0, top: 470, textAlign: 'center', ...TYPE.H1, color: C.nightText }} />
+        <>
+          <div style={{
+            position: 'absolute', inset: 0,
+            background: 'rgba(14,12,11,0.68)',
+            opacity: interpolate(f, [A(1200), A(1210)], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' }),
+          }} />
+          <InkBleed text="还要自己记着，谁在等谁。" at={A(1206)} accent="谁在等谁"
+            style={{ position: 'absolute', left: 0, right: 0, top: 470, textAlign: 'center', ...TYPE.H1, color: C.nightText }} />
+        </>
       )}
     </div>
   );

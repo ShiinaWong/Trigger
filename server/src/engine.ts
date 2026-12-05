@@ -34,6 +34,14 @@ import { mockAdapter } from './adapters/mock.js';
 import { makeCliAdapter, shellAdapter } from './adapters/cli.js';
 import { observerAdapter } from './adapters/observer.js';
 import { buildTriggerPreamble, parseTriggers } from './triggers.js';
+
+// end-anchored trigger parse — the protocol is '最后一行单独输出', so only
+// markers in the final non-empty lines are authoritative. mid-text mentions
+// (agent thinking aloud, quoting instructions, walked-back decisions) never count.
+function endAnchoredTriggers(text: string): string[] {
+  const endLines = text.split(String.fromCharCode(10)).map((l) => l.trim()).filter(Boolean).slice(-3).join(String.fromCharCode(10));
+  return parseTriggers(endLines);
+}
 import { appendOutputRecord } from './store.js';
 import { InboxBridge } from './inbox.js';
 import { injectIntoDevinSession, releaseDevinSession, spawnVendorSession } from './spawn.js';
@@ -518,12 +526,6 @@ export class FlowEngine extends EventEmitter {
             onOutput: (chunk) => {
               streamedTail.value = (streamedTail.value + chunk).slice(-1500);
               nr.tail = streamedTail.value;
-              for (const t of parseTriggers(chunk)) {
-                if (!nr.triggers.includes(t)) {
-                  nr.triggers.push(t);
-                  this.log(state, 'trigger', node.id, undefined, `「${node.label}」发出触发信号 [[trigger:${t}]]`);
-                }
-              }
               this.emitUpdate(state);
             },
           });
@@ -560,12 +562,6 @@ export class FlowEngine extends EventEmitter {
             const handleChunk = (delta: string) => {
               streamedAcpText += delta;
               nr.tail = streamedAcpText.slice(-1500);
-              for (const t of parseTriggers(streamedAcpText)) {
-                if (!nr.triggers.includes(t)) {
-                  nr.triggers.push(t);
-                  this.log(state, 'trigger', node.id, undefined, `「${node.label}」发出触发信号 [[trigger:${t}]]`);
-                }
-              }
               this.emitUpdate(state);
             };
             const handleTurnComplete = (info: { stopReason?: string; text: string; error?: string }) => {
@@ -737,7 +733,6 @@ export class FlowEngine extends EventEmitter {
           if ((binding.vendor === 'codex' || binding.vendor === 'dsh' || binding.vendor === 'antigravity') && !this.inbox.hasAwaiter(node.id)) {
             let cliOutput = '';
             let cliErrput = '';
-            const cliTriggers: string[] = [];
             const cliNodeId = node.id;
             const cliLabel = node.label;
             const cliInCycle = nodeInCycle(graph, node.id);
@@ -751,13 +746,6 @@ export class FlowEngine extends EventEmitter {
             const chunkHandler = (delta: string) => {
               cliOutput = (cliOutput + delta).slice(-20000);
               nr.tail = cliOutput.slice(-1500);
-              for (const tr of parseTriggers(delta)) {
-                if (!cliTriggers.includes(tr)) cliTriggers.push(tr);
-                if (!nr.triggers.includes(tr)) {
-                  nr.triggers.push(tr);
-                  this.log(state, 'trigger', cliNodeId, undefined, `「${cliLabel}」发出触发信号 [[trigger:${tr}]]`);
-                }
-              }
               this.emitUpdate(state);
             };
             let spawnedOnce = false;
@@ -827,7 +815,7 @@ ${cliFooter}`,
                       return;
                     }
                     if (!this.inbox.hasPending(cliNodeId)) return;
-                    const branchTrig = cliTriggers.find((x) => x !== 'done');
+                    const branchTrig = endAnchoredTriggers(cliOutput).find((x) => x !== 'done');
                     const summary = (cliOutput.trim() || cliErrput.trim()).slice(-6000) || (exitCode === null ? `（agent 进程被信号终止——多为面板停止或循环保护急停，非 agent 故障）` : `（agent 进程退出码 ${exitCode}，无输出）`);
                     this.log(state, 'node-start', cliNodeId, undefined, `「${cliLabel}」进程退出（码 ${exitCode}）——按输出兜底完成${branchTrig ? `，分支 [[trigger:${branchTrig}]]` : ''}`);
                     this.emitUpdate(state);
@@ -892,12 +880,6 @@ ${cliFooter}`,
                   if (!delta) return;
                   agentText += delta;
                   nr.tail = agentText.slice(-1500);
-                  for (const tr of parseTriggers(agentText)) {
-                    if (!nr.triggers.includes(tr)) {
-                      nr.triggers.push(tr);
-                      this.log(state, 'trigger', cliNodeId, undefined, `「${cliLabel}」发出触发信号 [[trigger:${tr}]]`);
-                    }
-                  }
                   this.emitUpdate(state);
                 };
                 client.on('notification', onNotif);
@@ -938,7 +920,7 @@ ${cliFooter}`,
                   // the session stays open across loop iterations (also faster) and
                   // everything closes at run end via closeAll.
                   if (!this.inbox.hasPending(cliNodeId) || abort.signal.aborted || state.status !== 'running') return true;
-                  const branchTrig = parseTriggers(agentText).find((x) => x !== 'done');
+                  const branchTrig = endAnchoredTriggers(agentText).find((x) => x !== 'done');
                   const summary = agentText.trim().slice(-6000) || `（ACP回合结束但无文本输出${pr.error ? '：' + pr.error : ''}）`;
                   this.log(state, 'node-start', cliNodeId, undefined, `「${cliLabel}」回合完成（ACP正道）${branchTrig ? `，分支 [[trigger:${branchTrig}]]` : ''}`);
                   this.emitUpdate(state);
@@ -986,12 +968,6 @@ ${cliFooter}`,
                     if (d) {
                       agentText += d;
                       nr.tail = agentText.slice(-1500);
-                      for (const tr of parseTriggers(agentText)) {
-                        if (!nr.triggers.includes(tr)) {
-                          nr.triggers.push(tr);
-                          this.log(state, 'trigger', cliNodeId, undefined, `「${cliLabel}」发出触发信号 [[trigger:${tr}]]`);
-                        }
-                      }
                       this.emitUpdate(state);
                     }
                   }
@@ -1022,7 +998,7 @@ ${cliFooter}`,
                     finished = true;
                     setTimeout(() => {
                       if (!this.inbox.hasPending(cliNodeId) || abort.signal.aborted || state.status !== 'running') return;
-                      const branchTrig = parseTriggers(agentText).find((x) => x !== 'done');
+                      const branchTrig = endAnchoredTriggers(agentText).find((x) => x !== 'done');
                       const summary = agentText.trim().slice(-6000) || '（回合完成但无文本输出）';
                       this.log(state, 'node-start', cliNodeId, undefined, `「${cliLabel}」回合完成（协议正道）${branchTrig ? `，分支 [[trigger:${branchTrig}]]` : ''}`);
                       this.emitUpdate(state);
@@ -1121,12 +1097,6 @@ ${footer2}`, effort);
                 prompt: `${fullPrompt}${String.fromCharCode(10)}${String.fromCharCode(10)}${footer4}`,
                 onTail: (tail) => {
                   nr.tail = tail.slice(-1500);
-                  for (const tr of parseTriggers(tail)) {
-                    if (!nr.triggers.includes(tr)) {
-                      nr.triggers.push(tr);
-                      this.log(state, 'trigger', cliNodeId, undefined, `「${cliLabel}」发出触发信号 [[trigger:${tr}]]`);
-                    }
-                  }
                   this.emitUpdate(state);
                 },
                 shouldAbort: () => abort.signal.aborted || state.status !== 'running',
@@ -1144,7 +1114,7 @@ ${footer2}`, effort);
                 this.emitUpdate(state);
               }
               if (!this.inbox.hasPending(cliNodeId)) return true;
-              const branchTrig = parseTriggers(r.text).find((x) => x !== 'done');
+              const branchTrig = endAnchoredTriggers(r.text).find((x) => x !== 'done');
               const summary = r.text.trim().slice(-6000) || `（回合结束但无文本输出${r.error ? '：' + r.error : ''}）`;
               this.log(state, 'node-start', cliNodeId, undefined, `「${cliLabel}」回合完成（antigravity桥接）${branchTrig ? `，分支 [[trigger:${branchTrig}]]` : ''}${r.ok ? '' : '——' + (r.error ?? '')}`);
               this.emitUpdate(state);
@@ -1221,12 +1191,6 @@ ${footer2}`, effort);
               nr.tail = (nr.tail + chunk).slice(-1500);
               output += chunk;
             }
-            for (const t of parseTriggers(chunk)) {
-              if (!nr.triggers.includes(t)) {
-                nr.triggers.push(t);
-                this.log(state, 'trigger', node.id, undefined, `「${node.label}」发出触发信号 [[trigger:${t}]]`);
-              }
-            }
             this.emitUpdate(state);
           },
         });
@@ -1245,8 +1209,10 @@ ${footer2}`, effort);
     // final output said only done, yet a mid-turn break mention killed the
     // loop on iteration ONE). MCP-report triggers (intentional tool param)
     // survive; everything else derives strictly from the final text.
-    const endLines = output.split(String.fromCharCode(10)).map((l) => l.trim()).filter(Boolean).slice(-3).join(String.fromCharCode(10));
-    nr.triggers = [...new Set([...reportTriggers, ...parseTriggers(endLines)])];
+    nr.triggers = [...new Set([...reportTriggers, ...endAnchoredTriggers(output)])];
+    for (const t of nr.triggers) {
+      this.log(state, 'trigger', node.id, undefined, `「${node.label}」发出触发信号 [[trigger:${t}]]`);
+    }
 
     nr.endedAt = Date.now();
 

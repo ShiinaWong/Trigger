@@ -3,21 +3,21 @@ import { interpolate, useCurrentFrame, spring } from 'remotion';
 import { C, EASE_OUT, EASE_INOUT, EASE_IN, FONT, TYPE, SPRING_POP, SPRING_UI, SPRING_SOFT } from '../tokens';
 import { CanvasBg } from '../components/CanvasBg';
 import { World } from '../components/World';
-import { Ribbon, Comet, makeBezier } from '../components/Ribbon';
+import { Ribbon, Comet } from '../components/Ribbon';
 import { DesktopWindow, GreyBars } from '../components/ui';
 import { InkBleed } from '../components/text';
 import { AgentNode } from '../components/AgentNode';
 
-// S4 · 原理 · 控制面协议（v2 重写：「三家逆向，一家走正门」，绝对 f2400–3240 → 局部 0–840）
+// S4 · 原理 · 控制面协议（v2.1：非初始管道 spread>0.72 淡入 + KeyIcon 1.35× TOKEN 夹层弹回 + 卡片加长 0.6s 阅读）
 const A = (abs: number) => abs - 2400;
 
 const CHIPS = ['{"method":"session/prompt"}', '{"method":"session/update"}', '{"method":"turn/start"}'];
 
 const VENDORS = [
-  { v: 'devin',       label: 'ACP · devin acp',            x: 295,  official: false },
-  { v: 'codex',       label: 'app-server · stdio JSON-RPC', x: 738,  official: false },
-  { v: 'dsh',         label: 'ACP · dsh --profile acp',     x: 1182, official: false },
-  { v: 'antigravity', label: 'sidecar · 官方插件通道',      x: 1625, official: true },
+  { v: 'devin',       label: 'ACP · devin acp',             x: 285,  official: false },
+  { v: 'codex',       label: 'app-server · stdio JSON-RPC', x: 725,  official: false },
+  { v: 'dsh',         label: 'ACP · dsh --profile acp',     x: 1165, official: false },
+  { v: 'antigravity', label: 'sidecar · 官方插件通道',       x: 1605, official: true },
 ];
 
 const CARDS = [
@@ -45,14 +45,26 @@ const Pipe: React.FC<{ x: number; y0: number; y1: number; f: number; opacity?: n
   </g>
 );
 
-// 小钥匙图标（代表 LS 凭据：只在青瓷信任边界内轻弹，绝不出界）
-const KeyIcon: React.FC<{ x: number; y: number; opacity: number }> = ({ x, y, opacity }) => (
-  <svg width={26} height={16} viewBox="0 0 26 16" style={{ position: 'absolute', left: x - 13, top: y - 8, opacity, pointerEvents: 'none' }}>
-    <circle cx={6.5} cy={8} r={4.5} fill="none" stroke={C.trust} strokeWidth={1.8} />
-    <line x1={11} y1={8} x2={23.5} y2={8} stroke={C.trust} strokeWidth={1.8} strokeLinecap="round" />
-    <line x1={18.5} y1={8} x2={18.5} y2={12.5} stroke={C.trust} strokeWidth={1.8} strokeLinecap="round" />
-    <line x1={22} y1={8} x2={22} y2={11.5} stroke={C.trust} strokeWidth={1.8} strokeLinecap="round" />
-  </svg>
+// 放大 1.35× 钥匙 + TOKEN 标签（在窗口右缘与青瓷 TRUST BOUNDARY 虚线夹层内弹回，不压边框）
+const TokenKeyBadge: React.FC<{ x: number; y: number; opacity: number }> = ({ x, y, opacity }) => (
+  <div style={{
+    position: 'absolute', left: x, top: y, transform: 'translate(-50%,-50%)',
+    opacity, pointerEvents: 'none',
+    display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3,
+    background: 'rgba(250,247,241,0.92)', border: `1px solid rgba(94,139,116,0.45)`,
+    borderRadius: 3, padding: '4px 6px',
+    boxShadow: '0 4px 12px rgba(94,139,116,0.16)',
+  }}>
+    <svg width={35} height={21} viewBox="0 0 26 16">
+      <circle cx={6.5} cy={8} r={4.5} fill="none" stroke={C.trust} strokeWidth={2} />
+      <line x1={11} y1={8} x2={23.5} y2={8} stroke={C.trust} strokeWidth={2} strokeLinecap="round" />
+      <line x1={18.5} y1={8} x2={18.5} y2={12.5} stroke={C.trust} strokeWidth={2} strokeLinecap="round" />
+      <line x1={22} y1={8} x2={22} y2={11.5} stroke={C.trust} strokeWidth={2} strokeLinecap="round" />
+    </svg>
+    <span style={{ fontFamily: FONT.mono, fontSize: 8.5, fontWeight: 600, letterSpacing: '0.1em', color: C.trust, lineHeight: 1 }}>
+      TOKEN
+    </span>
+  </div>
 );
 
 export const S4: React.FC = () => {
@@ -62,34 +74,35 @@ export const S4: React.FC = () => {
   const winIn = spring({ frame: f, fps: 60, config: SPRING_UI, durationInFrames: 40 });
   const scan = interpolate(f, [A(2520), A(2560)], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
 
-  // ---- S4-2：拉远排开成四扇窗口（f2640..2700）
+  // ---- S4-2：拉远排开成四扇窗口（f2640..2700）；非初始管道待 spread > 0.72 再淡入，消除 x=960 堆叠
   const spread = interpolate(f, [A(2640), A(2700)], [0, 1], { easing: EASE_INOUT, extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
+  const sidePipeOp = interpolate(spread, [0.72, 1], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
   const plateIn = (i: number) => spring({ frame: f - A(2700) - i * 30, fps: 60, config: SPRING_POP, durationInFrames: 26 });
 
-  // 正门触发（f2790）：插件滑入卡扣 + 青瓷信任边界擦出 + 铭牌推出 + 钥匙轻弹
+  // 正门触发（f2790）：插件卡扣 + 青瓷信任边界擦出 + 铭牌推出 + 夹层内 TOKEN 钥匙弹回
   const plugIn = spring({ frame: f - A(2790), fps: 60, config: SPRING_POP, durationInFrames: 24 });
   const plugged = f >= A(2790);
   const boundaryP = interpolate(f, [A(2790), A(2808)], [0, 1], { easing: EASE_OUT, extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
   const sidecarPlateP = interpolate(f, [A(2796), A(2816)], [0, 1], { easing: EASE_OUT, extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
 
-  // 钥匙向右漂近信任边界右缘，碰到后 SPRING_SOFT 柔和弹回
-  const keyApproach = interpolate(f, [A(2810), A(2838)], [0, 1], { easing: EASE_INOUT, extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
-  const keyBounce = spring({ frame: f - A(2838), fps: 60, config: SPRING_SOFT, durationInFrames: 34 });
-  const keyOffset = keyApproach * 28 - keyBounce * 20;
+  // 钥匙在窗口右缘 (+wW/2) 与 TRUST BOUNDARY 右缘 (+wW/2 + 78) 夹层内向右轻碰边界后弹回
+  const keyApproach = interpolate(f, [A(2808), A(2836)], [0, 1], { easing: EASE_INOUT, extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
+  const keyBounce = spring({ frame: f - A(2836), fps: 60, config: SPRING_SOFT, durationInFrames: 34 });
+  const keyXRel = 34 + keyApproach * 18 - keyBounce * 14; // 始终位于 [+20, +52] 夹层，既不压窗边也不越界
 
   // 底部两行 H1 + inline 印章 & 青瓷双线框
   const stampReverse = spring({ frame: f - A(2770), fps: 60, config: SPRING_POP, durationInFrames: 22 });
   const frontDoorFrame = interpolate(f, [A(2824), A(2838)], [0, 1], { easing: EASE_OUT, extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
-  const s42TextOut = interpolate(f, [A(2868), A(2882)], [1, 0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
+  const s42TextOut = interpolate(f, [A(2868), A(2880)], [1, 0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
 
-  // ---- S4-3：四窗上移缩小 + 四张 3D 考古卡片翻入 + 翻折收回 + 四条光带汇流（f2880..3120）
-  const rise = interpolate(f, [A(2880), A(2940)], [0, 1], { easing: EASE_INOUT, extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
-  const cardFlipIn = (i: number) => spring({ frame: f - A(2892) - i * 8, fps: 60, config: SPRING_UI, durationInFrames: 28 });
-  const cardFoldOut = interpolate(f, [A(2990), A(3018)], [0, 1], { easing: EASE_IN, extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
-  const pipesFade = interpolate(f, [A(2876), A(2905)], [1, 0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
+  // ---- S4-3：加长卡片阅读时间 (+0.6s)：A(2880) 起 5 帧错开翻入，延后至 A(3015) 翻折收回
+  const rise = interpolate(f, [A(2878), A(2925)], [0, 1], { easing: EASE_INOUT, extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
+  const cardFlipIn = (i: number) => spring({ frame: f - A(2880) - i * 5, fps: 60, config: SPRING_UI, durationInFrames: 24 });
+  const cardFoldOut = interpolate(f, [A(3015), A(3038)], [0, 1], { easing: EASE_IN, extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
+  const pipesFade = interpolate(f, [A(2872), A(2896)], [1, 0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
 
-  // 四条汇流光带：从四扇上移后的窗口底部弯折汇入底部中央引擎节点 (960, 815)
-  const ribbonP = interpolate(f, [A(3000), A(3080)], [0, 1], { easing: EASE_INOUT, extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
+  // 四条汇流光带：卡片收回同时长出并汇入底部中央引擎节点
+  const ribbonP = interpolate(f, [A(3022), A(3082)], [0, 1], { easing: EASE_INOUT, extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
   const onlyEngine = interpolate(f, [A(3120), A(3170)], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
 
   const ribbons = VENDORS.map((v) => {
@@ -109,7 +122,6 @@ export const S4: React.FC = () => {
     };
   });
 
-  // S4-1 顶部标题
   const h1 = f < A(2560) ? '每家桌面版，都不是魔法。' : f < A(2880) ? '它们背后，都有一条控制面协议。' : '';
 
   return (
@@ -129,35 +141,35 @@ export const S4: React.FC = () => {
           </div>
         )}
 
-        {/* 四扇窗口（前三扇 X 光 + 管道；第四扇 ANTIGRAVITY 保持完整实体 + 官方 sidecar 插件槽 + 青瓷信任边界） */}
+        {/* 四扇窗口 */}
         {VENDORS.map((v, i) => {
-          const isInitial = i === 1; // 初始单窗由第 2 扇（codex）展开，其余三扇在 spread 时浮现
+          const isInitial = i === 1;
           const baseOp = isInitial ? winIn : spread * winIn;
           if (baseOp <= 0) return null;
 
           const wx = interpolate(spread, [0, 1], [960, v.x]);
           const wy = interpolate(rise, [0, 1], [interpolate(spread, [0, 1], [485, 425]), 228]);
-          const wW = interpolate(spread, [0, 1], [540, 350]);
+          const wW = interpolate(spread, [0, 1], [540, 340]);
           const wH = interpolate(spread, [0, 1], [330, 215]);
           const sScale = interpolate(rise, [0, 1], [1, 0.72]);
           const xrayVal = v.official ? 0 : (isInitial ? scan : spread);
+          const pipeAlpha = (isInitial ? 1 : sidePipeOp) * pipesFade;
 
           return (
             <div key={v.v} style={{ opacity: baseOp * (1 - onlyEngine) }}>
-              {/* 窗口主体 */}
               <div style={{
                 position: 'absolute', left: wx, top: wy,
                 transform: `translate(-50%,-50%) scale(${sScale})`,
               }}>
-                {/* ANTIGRAVITY 专属：青瓷 TRUST BOUNDARY 信任边界 */}
+                {/* ANTIGRAVITY 青瓷 TRUST BOUNDARY（右侧留 82px 夹层专供 TOKEN 钥匙弹回） */}
                 {v.official && boundaryP > 0 && (
                   <div style={{
                     position: 'absolute',
-                    left: -wW / 2 - 26, top: -wH / 2 - 26,
-                    width: wW + 52, height: wH + 52,
+                    left: -wW / 2 - 22, top: -wH / 2 - 26,
+                    width: wW + 104, height: wH + 52,
                     border: `1.5px dashed ${C.trust}`,
                     borderRadius: 6,
-                    background: 'rgba(94,139,116,0.035)',
+                    background: 'rgba(94,139,116,0.038)',
                     clipPath: `inset(-18px ${(1 - boundaryP) * 100}% -4px -4px)`,
                     pointerEvents: 'none',
                   }}>
@@ -179,7 +191,7 @@ export const S4: React.FC = () => {
                 >
                   <GreyBars rows={4} pad={14} />
 
-                  {/* ANTIGRAVITY 右侧插件槽 + trigger-bridge 卡扣 */}
+                  {/* ANTIGRAVITY 插件槽 + trigger-bridge 卡扣 */}
                   {v.official && (
                     <div style={{
                       position: 'absolute', right: 12, bottom: 14, width: 136, height: 34,
@@ -205,9 +217,9 @@ export const S4: React.FC = () => {
                   )}
                 </DesktopWindow>
 
-                {/* ANTIGRAVITY 信任边界内的小钥匙（漂向边界被弹回，凭据不出界） */}
-                {v.official && f >= A(2805) && rise < 0.7 && (
-                  <KeyIcon x={wW / 2 - 22 + keyOffset} y={-wH / 2 + 64} opacity={(1 - rise) * 0.95} />
+                {/* 夹层内 1.35× 钥匙 + TOKEN 标签（窗口右缘与虚线之间安全弹回，不压边框） */}
+                {v.official && f >= A(2802) && rise < 0.7 && (
+                  <TokenKeyBadge x={wW / 2 + keyXRel} y={-8} opacity={(1 - rise) * 0.96} />
                 )}
 
                 {/* S4-1 扫描线 */}
@@ -219,12 +231,12 @@ export const S4: React.FC = () => {
                 )}
               </div>
 
-              {/* 前三家：管道 + 芯片 + 脉冲核心 */}
-              {!v.official && scan > 0.55 && pipesFade > 0 && (
+              {/* 前三家：管道 + 芯片 + 脉冲核心（非初始窗待 spread>0.72 淡入） */}
+              {!v.official && scan > 0.55 && pipeAlpha > 0 && (
                 <svg width={1920} height={1080} style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}>
-                  <Pipe x={wx} y0={wy + (wH * sScale) / 2} y1={660} f={f} opacity={(isInitial ? 1 : spread) * pipesFade} />
+                  <Pipe x={wx} y0={wy + (wH * sScale) / 2} y1={660} f={f} opacity={pipeAlpha} />
                   <circle cx={wx} cy={672} r={9 + 3 * Math.sin((f / 30) * Math.PI * 2)} fill="none"
-                    stroke={C.amber} strokeWidth={2} opacity={(isInitial ? 1 : spread) * pipesFade * 0.8} />
+                    stroke={C.amber} strokeWidth={2} opacity={pipeAlpha * 0.8} />
                 </svg>
               )}
 
@@ -257,7 +269,7 @@ export const S4: React.FC = () => {
           );
         })}
 
-        {/* S4-2 底部两行文案（inline 紧贴关键词的枫红印章框 + 青瓷双线框） */}
+        {/* S4-2 底部两行文案（inline 印章框 + 青瓷双线框） */}
         {f >= A(2770) && s42TextOut > 0 && (
           <div style={{ position: 'absolute', left: 0, right: 0, top: 735, textAlign: 'center', opacity: s42TextOut }}>
             <div style={{ ...TYPE.H1, fontSize: 56, color: C.ink, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -283,7 +295,6 @@ export const S4: React.FC = () => {
                 <span>第四家，走</span>
                 <span style={{ position: 'relative', display: 'inline-block', padding: '2px 14px', margin: '0 4px', color: C.trust }}>
                   正门
-                  {/* 青瓷双线框：从中心对称展开，稳重不旋转 */}
                   <span style={{
                     position: 'absolute', inset: '-3px 0',
                     border: `1.5px solid ${C.trust}`, borderRadius: 2,
@@ -303,8 +314,8 @@ export const S4: React.FC = () => {
           </div>
         )}
 
-        {/* S4-3 四张 3D 翻入考古卡片 */}
-        {f >= A(2888) && cardFoldOut < 1 && (
+        {/* S4-3 四张 3D 翻入考古卡片（A(2880)..A(3038)，多留 ~0.6s 舒适阅读时间） */}
+        {f >= A(2880) && cardFoldOut < 1 && (
           <div style={{ position: 'absolute', inset: 0, perspective: 1400 }}>
             {CARDS.map((c, i) => {
               const flip = cardFlipIn(i);
@@ -335,27 +346,25 @@ export const S4: React.FC = () => {
         {/* S4-3 / S4-4 四条棱镜光带汇流 → Trigger 流程引擎节点 */}
         {ribbonP > 0 && (
           <svg width={1920} height={1080} style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}>
-            {ribbons.map((r, i) => (
+            {ribbons.map((r) => (
               <Ribbon key={r.v} b={r.b} progress={ribbonP} maxW={3.3}
                 color={r.official ? 'celadon' : 'amber'} trigger opacity={1} />
             ))}
-            {/* 第四条光带穿出青瓷信任边界的发光开口点 */}
             {onlyEngine < 1 && (
-              <circle cx={1625} cy={318} r={5.5} fill={C.ivory} stroke={C.trust} strokeWidth={2}
+              <circle cx={1605} cy={318} r={5.5} fill={C.ivory} stroke={C.trust} strokeWidth={2}
                 opacity={(1 - onlyEngine) * Math.min(1, ribbonP * 3)}
                 style={{ filter: 'drop-shadow(0 0 8px rgba(94,139,116,0.85))' }} />
             )}
-            {/* 四颗彗星同时抵达引擎节点 */}
-            {ribbonP >= 0.85 && ribbons.map((r, i) => (
+            {ribbonP >= 0.7 && ribbons.map((r) => (
               <Comet key={`cm${r.v}`} b={r.b} tint={r.official ? 'celadon' : 'amber'}
-                t={interpolate(f - A(3056), [0, 24], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' })} />
+                t={interpolate(f - A(3062), [0, 22], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' })} />
             ))}
           </svg>
         )}
 
         {ribbonP > 0.2 && (
           <AgentNode x={960} y={815} label="Trigger 流程引擎" vendor="trigger" start
-            status={f >= A(3080) ? 'running' : 'idle'}
+            status={f >= A(3084) ? 'running' : 'idle'}
             scale={interpolate(ribbonP, [0.2, 0.9], [0.65, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' })}
             opacity={1} width={250} />
         )}
