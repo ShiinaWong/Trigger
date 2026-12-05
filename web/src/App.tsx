@@ -30,7 +30,7 @@ const edgeTypes = { tapered: TaperedEdge };
 
 // ---------- conversion between ReactFlow state and our Graph schema ----------
 
-function graphToRF(graph: Graph): { nodes: AgentFlowNode[]; edges: Edge[] } {
+function graphToRF(graph: Graph, edgeType: string): { nodes: AgentFlowNode[]; edges: Edge[] } {
   return {
     nodes: graph.nodes.map((n) => ({
       id: n.id,
@@ -47,6 +47,7 @@ function graphToRF(graph: Graph): { nodes: AgentFlowNode[]; edges: Edge[] } {
       id: e.id,
       source: e.source,
       target: e.target,
+      type: edgeType,
       label: e.label ?? (e.on === 'complete' ? '' : e.on),
       animated: e.on.startsWith('trigger:'),
       data: { on: e.on, condition: e.condition, labelText: e.label },
@@ -117,6 +118,10 @@ function Panel() {
   const [showSetup, setShowSetup] = useState(false);
   const [showSpawn, setShowSpawn] = useState(false);
   const [edgeType, setEdgeType] = useState<string>(() => localStorage.getItem('trigger-edge-type') ?? 'tapered');
+  // mirror into a ref so stable callbacks (loadGraph/paste) read the CURRENT
+  // edge type without capturing stale state or depending on it
+  const edgeTypeRef = useRef(edgeType);
+  edgeTypeRef.current = edgeType;
   const clipboard = useRef<{ nodes: AgentNode[]; edges: { source: string; target: string }[] }>({ nodes: [], edges: [] });
   const [sessionsKey, setSessionsKey] = useState(0);
   const { screenToFlowPosition } = useReactFlow();
@@ -127,7 +132,7 @@ function Panel() {
     (g: Graph) => {
       setGraph(g);
       nodeDetails.current = new Map(g.nodes.map((n) => [n.id, n]));
-      const rf = graphToRF(g);
+      const rf = graphToRF(g, edgeTypeRef.current);
       setRfNodes(rf.nodes);
       setRfEdges(rf.edges);
       setSelection(null);
@@ -264,7 +269,7 @@ function Panel() {
         ),
       );
     },
-    [setRfEdges],
+    [setRfEdges, edgeType],
   );
 
   const addNode = useCallback(() => {
@@ -476,6 +481,7 @@ function Panel() {
         id: 'e-cp' + stamp + i,
         source: idMap.get(e.source)!,
         target: idMap.get(e.target)!,
+        type: edgeTypeRef.current,
         data: { on: 'complete' },
       })),
     ]);
